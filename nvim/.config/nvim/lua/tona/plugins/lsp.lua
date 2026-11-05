@@ -1,10 +1,10 @@
 -- ============================================================
--- LSP — fidget, Mason (instalación de servidores/tools) y
--- configuración de servidores. Atajos LSP en keybinds.lua.
+-- LSP — Mason (instalación de servidores/tools) y
+-- configuración de servidores. Atajos LSP en tona/config/keymaps.lua.
 -- ============================================================
 
 -- Document-highlight al reposar el cursor (lo único de LspAttach que NO es keymap;
--- los keymaps de LspAttach viven en un autocomando independiente en keybinds.lua).
+-- los keymaps de LspAttach viven en un autocomando independiente en tona/config/keymaps.lua).
 vim.api.nvim_create_autocmd('LspAttach', {
   group = vim.api.nvim_create_augroup('kickstart-lsp-attach', { clear = true }),
   callback = function(event)

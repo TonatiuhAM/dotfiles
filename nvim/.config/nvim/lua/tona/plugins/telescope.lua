@@ -1,6 +1,22 @@
 -- ============================================================
--- TELESCOPE — fuzzy finder. Atajos en keybinds.lua.
+-- TELESCOPE — fuzzy finder. Atajos en tona/config/keymaps.lua.
 -- ============================================================
+
+-- Build hook: debe registrarse antes de vim.pack.add para dispararse en la instalación.
+vim.api.nvim_create_autocmd('PackChanged', {
+  callback = function(ev)
+    local name, kind = ev.data.spec.name, ev.data.kind
+    if name ~= 'telescope-fzf-native.nvim' or (kind ~= 'install' and kind ~= 'update') then return end
+
+    if vim.fn.executable 'make' == 1 then
+      local result = vim.system({ 'make' }, { cwd = ev.data.path }):wait()
+      if result.code ~= 0 then
+        local output = (result.stderr ~= '' and result.stderr) or result.stdout or 'No output from build command.'
+        vim.notify(('Build failed for %s:\n%s'):format('telescope-fzf-native.nvim', output), vim.log.levels.ERROR)
+      end
+    end
+  end,
+})
 
 ---@type (string|vim.pack.Spec)[]
 local telescope_plugins = {

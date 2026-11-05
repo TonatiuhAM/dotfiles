@@ -1,7 +1,7 @@
 -- ============================================================
 -- DAP — depurador (nvim-dap + dap-ui + mason-nvim-dap). Enfocado
 -- en Go via delve; extiende `ensure_installed` para otros langs.
--- Atajos en keybinds.lua.
+-- Atajos en tona/config/keymaps.lua.
 -- ============================================================
 
 vim.pack.add {

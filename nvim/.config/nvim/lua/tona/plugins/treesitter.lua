@@ -3,6 +3,17 @@
 -- Ver `:help nvim-treesitter-intro` y `:help lsp-vs-treesitter`.
 -- ============================================================
 
+-- Build hook: debe registrarse antes de vim.pack.add para dispararse en la instalación.
+vim.api.nvim_create_autocmd('PackChanged', {
+  callback = function(ev)
+    local name, kind = ev.data.spec.name, ev.data.kind
+    if name ~= 'nvim-treesitter' or (kind ~= 'install' and kind ~= 'update') then return end
+
+    if not ev.data.active then vim.cmd.packadd 'nvim-treesitter' end
+    vim.cmd 'TSUpdate'
+  end,
+})
+
 vim.pack.add { { src = 'https://github.com/nvim-treesitter/nvim-treesitter', version = 'main' } }
 
 local parsers = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc', 'python', 'javascript', 'typescript', 'css' }

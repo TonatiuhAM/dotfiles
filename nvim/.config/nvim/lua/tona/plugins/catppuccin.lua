@@ -6,4 +6,4 @@ require('catppuccin').setup({
   flavour = 'mocha',
 })
 
--- No se activa aquí: lo decide `current_theme.lua` (ver init.lua).
+if vim.g.colorscheme == 'catppuccin' then vim.cmd.colorscheme(vim.g.colorscheme) end

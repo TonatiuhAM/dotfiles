@@ -1,5 +1,5 @@
 -- ============================================================
--- FORMAT — conform.nvim. Atajo `<leader>F` en keybinds.lua.
+-- FORMAT — conform.nvim. Atajo `<leader>F` en tona/config/keymaps.lua.
 -- ============================================================
 
 vim.pack.add { 'https://github.com/stevearc/conform.nvim' }

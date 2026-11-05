@@ -1,5 +1,6 @@
 -- ============================================================
--- MINI.NVIM — icons, textobjects, surround, statusline.
+-- MINI.NVIM — icons, textobjects, surround, statusline. Atajos en
+-- tona/config/keymaps.lua.
 -- ============================================================
 
 vim.pack.add { 'https://github.com/nvim-mini/mini.nvim' }
@@ -117,69 +118,3 @@ starter.setup {
     starter.gen_hook.aligning('center', 'center'),
   },
 }
-
-local function starter_smart_picker()
-  local cwd = vim.fn.getcwd()
-  local cwd_pattern = '^' .. vim.pesc(cwd) .. '/'
-  local seen = {}
-  local items = {}
-
-  local function add_item(path)
-    if not path or path == '' then return end
-    local rel = path:gsub(cwd_pattern, '')
-    if not seen[rel] and vim.fn.filereadable(path) == 1 then
-      seen[rel] = true
-      table.insert(items, rel)
-    end
-  end
-
-  for _, oldfile in ipairs(vim.v.oldfiles or {}) do
-    if oldfile:find(cwd_pattern) then add_item(oldfile) end
-  end
-
-  local fd_cmd = { 'fd', '--type', 'f', '--hidden', '--exclude', '.git' }
-  local all_files = vim.fn.systemlist(fd_cmd)
-  if vim.v.shell_error == 0 then
-    for _, file in ipairs(all_files) do
-      add_item(file)
-    end
-  end
-
-  MiniPick.start {
-    source = {
-      items = items,
-      name = 'Smart Files',
-      show = function(buf_id, items_to_show, query)
-        MiniPick.default_show(buf_id, items_to_show, query, { show_icons = true })
-      end,
-    },
-  }
-end
-
--- Remaps solo para la pantalla de inicio de mini.starter.
--- Se hace en `User MiniStarterOpened` para que sobreescriba los mapas
--- internos que mini.starter aplica al abrir su buffer.
-vim.api.nvim_create_autocmd('User', {
-  group = vim.api.nvim_create_augroup('mini-starter-keymaps', { clear = true }),
-  pattern = 'MiniStarterOpened',
-  callback = function()
-    local buf = vim.api.nvim_get_current_buf()
-    if vim.bo[buf].filetype ~= 'ministarter' then return end
-
-    vim.keymap.set('n', '<C-p>', function()
-      MiniStarter.close()
-      vim.schedule(starter_smart_picker)
-    end, {
-      buffer = buf,
-      nowait = true,
-      silent = true,
-      desc = 'Starter: Smart search',
-    })
-    vim.keymap.set('n', '<C-S-n>', function() MiniStarter.update_current_item 'prev' end, {
-      buffer = buf,
-      nowait = true,
-      silent = true,
-      desc = 'Starter: Previous item',
-    })
-  end,
-})

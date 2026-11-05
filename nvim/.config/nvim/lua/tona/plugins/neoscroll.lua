@@ -1,4 +1,4 @@
--- Atajos en keybinds.lua.
+-- Atajos en tona/config/keymaps.lua.
 vim.pack.add {
   'https://github.com/karb94/neoscroll.nvim',
 }
