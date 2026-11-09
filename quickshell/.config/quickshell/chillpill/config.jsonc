@@ -1,8 +1,8 @@
 {
   "displayPicture": "~/.pfp.png",
   "clockFormat": "h:mm AP",
-  "pillTopMargin": 9,
-  "pillBottomMargin": 26,
+  "pillTopMargin": 7,
+  "pillBottomMargin": 28,
   "theme": "catppuccin-mocha",
   "pillModules": [
     "fedora",

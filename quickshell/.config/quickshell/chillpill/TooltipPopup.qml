@@ -93,6 +93,8 @@ PanelWindow {
              + (Math.round(f) !== Math.round(t) ? " (feels " + Math.round(f) + unit + ")" : "")
              + " • " + Config.weatherLocation
       }
+      case "audioOutput":
+        return AudioOutputs.labelOf(AudioOutputs.current) + " • Click to switch output"
       case "bluetooth": {
         const m = box.bluetoothModule   // force-read
         if (!m) return "No Bluetooth info"

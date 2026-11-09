@@ -78,16 +78,22 @@ ShellRoot {
 
   IpcHandler {
     target: "wifiState"
-    function toggle(): void { box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.bluetoothPanelOpen = false; box.wifiPanelOpen = !box.wifiPanelOpen; box.controlCenter = box.wifiPanelOpen; box.themePicker = false }
-    function show(): void { box.controlCenter = true; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.bluetoothPanelOpen = false; box.wifiPanelOpen = true }
+    function toggle(): void { box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.bluetoothPanelOpen = false; box.wifiPanelOpen = !box.wifiPanelOpen; box.controlCenter = box.wifiPanelOpen; box.themePicker = false }
+    function show(): void { box.controlCenter = true; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.bluetoothPanelOpen = false; box.wifiPanelOpen = true }
     function hide(): void { box.powerMenu = false; box.wifiPanelOpen = false }
   }
 
   IpcHandler {
     target: "bluetoothState"
-    function toggle(): void { box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.wifiPanelOpen = false; box.bluetoothPanelOpen = !box.bluetoothPanelOpen; box.controlCenter = box.bluetoothPanelOpen; box.themePicker = false }
-    function show(): void { box.controlCenter = true; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.wifiPanelOpen = false; box.bluetoothPanelOpen = true }
+    function toggle(): void { box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.wifiPanelOpen = false; box.bluetoothPanelOpen = !box.bluetoothPanelOpen; box.controlCenter = box.bluetoothPanelOpen; box.themePicker = false }
+    function show(): void { box.controlCenter = true; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.wifiPanelOpen = false; box.bluetoothPanelOpen = true }
     function hide(): void { box.powerMenu = false; box.bluetoothPanelOpen = false }
+  }
+
+  IpcHandler {
+    target: "audioOutputState"
+    function toggle(): void { box.toggleAudioOutputPanel() }
+    function hide(): void { box.audioOutputPanelOpen = false }
   }
 
   function capitalize(str) {
@@ -147,7 +153,7 @@ ShellRoot {
   PanelWindow {
     id: panelWindow
     WlrLayershell.layer: WlrLayershell.Top
-    WlrLayershell.keyboardFocus: (box.wifiPanelOpen || box.bluetoothPanelOpen || box.cliphistOpen || box.spotlight || box.wallpaperSwitcherOpen || box.themePicker || box.powerMenu ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None)
+    WlrLayershell.keyboardFocus: (box.wifiPanelOpen || box.bluetoothPanelOpen || box.audioOutputPanelOpen || box.cliphistOpen || box.spotlight || box.wallpaperSwitcherOpen || box.themePicker || box.powerMenu ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None)
     implicitHeight: Math.max(885 * scale, calendarLoader.item && calendarLoader.item.visible
             ? calendarLoader.y + calendarLoader.item.height : 0)
     onScreenChanged: console.log("dpi:", screen.devicePixelRatio)
@@ -224,38 +230,15 @@ ShellRoot {
 
     // shadow under the pill, drawn as its own item so the pill itself stays
     // unlayered (a layer would re-render it at unscaled size and blur it)
-    Item {
-      id: pillShadow
-      readonly property real pad: 24
-      readonly property real drop: 5 * box.dpi
-      readonly property real visX: box.x - box.width * (box.dpi - 1) / 2
-      readonly property real visW: box.width * box.dpi
-      x: visX - pad
-      y: box.y - pad
-      width: visW + pad * 2
-      height: box.height * box.dpi + pad * 2.2
+    SoftShadow {
+      x: box.x - box.width * (box.dpi - 1) / 2
+      y: box.y
+      width: box.width * box.dpi
+      height: box.height * box.dpi
+      radius: box.radius * box.dpi
+      unit: box.dpi
       opacity: box.opacity
       visible: Config.showShadows && box.visible && opacity > 0
-
-      Rectangle {
-        id: pillShadowSource
-        x: pillShadow.pad
-        y: pillShadow.pad + pillShadow.drop
-        width: pillShadow.visW
-        height: pillShadow.height - pillShadow.pad * 2.2 - pillShadow.drop
-        radius: box.radius * box.dpi
-        color: Theme.shadowPill
-
-        layer.enabled: true
-        layer.smooth: true
-        layer.mipmap: true
-        layer.effect: MultiEffect {
-          blurEnabled: true
-          blur: 1.0
-          blurMax: 30
-          blurMultiplier: 1.6
-        }
-      }
     }
 
     // main dynamic pill bar
@@ -276,6 +259,10 @@ ShellRoot {
         || (notificationModule.active && !notifFullscreenMode)
         || (activeOsd !== "")
       opacity: revealed && (!fullscreenActive && !notifFullscreenMode) ? 1 : 0
+
+      // thin light edge: a black shadow alone barely shows on a dark wallpaper
+      border.width: Config.showShadows ? 1 : 0
+      border.color: Qt.alpha(Theme.fg, 0.12)
 
       Behavior on opacity {
         NumberAnimation { duration: 220; easing.type: Easing.OutExpo }
@@ -358,6 +345,40 @@ ShellRoot {
         interval: 520
         onTriggered: box.bluetoothPanelLoaded = false
       }
+      property bool audioOutputPanelOpen: false
+      // same Loader lifecycle as the bluetooth panel
+      property bool audioOutputPanelLoaded: false
+      onAudioOutputPanelOpenChanged: {
+        if (audioOutputPanelOpen) {
+          audioOutputPanelLoaded = true
+          audioOutputPanelUnloadTimer.stop()
+        } else {
+          audioOutputPanelUnloadTimer.restart()
+        }
+      }
+
+      Timer {
+        id: audioOutputPanelUnloadTimer
+        interval: 520
+        onTriggered: box.audioOutputPanelLoaded = false
+      }
+
+      // opens the panel from outside the control center (IPC, or the optional pill module)
+      function toggleAudioOutputPanel() {
+        const open = !audioOutputPanelOpen
+        miniDashboard = false
+        cliphistOpen = false
+        spotlight = false
+        wallpaperSwitcherOpen = false
+        powerMenu = false
+        themePicker = false
+        wifiPanelOpen = false
+        bluetoothPanelOpen = false
+        tooltipVisible = false
+        audioOutputPanelOpen = open
+        controlCenter = open
+      }
+
       property bool cliphistOpen: false
       property bool wallpaperSwitcherOpen: false
       property bool cliphistPreviewing: false
@@ -384,7 +405,7 @@ ShellRoot {
       }
 
       onControlCenterChanged: {
-        if (!controlCenter) { wifiPanelOpen = false; bluetoothPanelOpen = false }
+        if (!controlCenter) { wifiPanelOpen = false; bluetoothPanelOpen = false; audioOutputPanelOpen = false }
       }
 
       onChargingChanged: {
@@ -429,6 +450,15 @@ ShellRoot {
           }
       }
 
+      // a notification normally takes over the pill, but never while the launcher is
+      // open: the launcher stays usable and the toast shows in its own pill under it
+      readonly property bool notifTakesPill: notificationModule.active && !spotlight
+      readonly property bool notifUnderSpotlight: spotlight
+        && notificationModule.active
+        && !notifFullscreenMode
+        && activeOsd === ""
+        && !fullscreenActive
+
       readonly property int notifBump: notificationModule.notifications.length > 0
         ? Math.min(ccPanel.notifBump, 130) : 0
 
@@ -441,14 +471,17 @@ ShellRoot {
       readonly property real wifiPanelHeight: 350
       readonly property real bluetoothPanelBoxWidth: 340
       readonly property real bluetoothPanelHeight: 350
+      readonly property real audioOutputPanelBoxWidth: 340
+      // fits its rows (42 + 6 spacing), plus header and margins; scrolls past 5 outputs
+      readonly property real audioOutputPanelHeight: 54 + 48 * Math.max(1, Math.min(5, AudioOutputs.sinks.length))
 
       readonly property real baseWidth: activeOsd === "battery" ? osdWidth
                      : activeOsd === "timer" ? osdWidth
                      : activeOsd === "volume" ? osdWidth
                      : activeOsd === "brightness" ? osdWidth
-                     : (notificationModule.active && !notifFullscreenMode) ? 370
+                     : (notifTakesPill && !notifFullscreenMode) ? 370
                      : powerMenu ? 350
-                     : controlCenter ? (wifiPanelOpen ? wifiPanelBoxWidth : bluetoothPanelOpen ? bluetoothPanelBoxWidth : ccBaseWidth)
+                     : controlCenter ? (wifiPanelOpen ? wifiPanelBoxWidth : bluetoothPanelOpen ? bluetoothPanelBoxWidth : audioOutputPanelOpen ? audioOutputPanelBoxWidth : ccBaseWidth)
                      : spotlight ? 328
                      : miniDashboard ? 420
                      : themePicker ? 310
@@ -462,10 +495,11 @@ ShellRoot {
                   : activeOsd === "timer" ? osdHeight
                   : activeOsd === "volume" ? osdHeight
                   : activeOsd === "brightness" ? osdHeight
-                  : (notificationModule.active && !notifFullscreenMode) ? 60
+                  : (notifTakesPill && !notifFullscreenMode) ? 60
                   : powerMenu ? 102
                   : wifiPanelOpen ? wifiPanelHeight
                   : bluetoothPanelOpen ? bluetoothPanelHeight
+                  : audioOutputPanelOpen ? audioOutputPanelHeight
                   : controlCenter
                       ? Math.max((mprisModule.hasPlayer ? 240 : 118) + notifBump + ccPanel.trayBump)
                   : (cliphistOpen && cliphistPreviewing) ? 380
@@ -478,11 +512,12 @@ ShellRoot {
                   : mediaPopupShown ? 94
                   : (row.implicitHeight * Config.pillScale) + 10
 
-      readonly property real baseRadius: notificationModule.active ? 99
+      readonly property real baseRadius: notifTakesPill ? 99
         : cliphistOpen && cliphistPreviewing ? 33
         : cliphistOpen ? 28
         : wifiPanelOpen ? 25
         : bluetoothPanelOpen ? 25
+        : audioOutputPanelOpen ? 25
         : controlCenter ? (notificationModule.notifications.length > 0
           ? (mprisModule.hasPlayer ? 27 : 25)
           : (mprisModule.hasPlayer ? 26 : 22))
@@ -505,7 +540,7 @@ ShellRoot {
           NumberAnimation { duration: 225; easing.type: Easing.OutExpo }
       }
 
-      color: wifiPanelOpen || bluetoothPanelOpen ? Theme.bgD : bg
+      color: wifiPanelOpen || bluetoothPanelOpen || audioOutputPanelOpen ? Theme.bgD : bg
 
       onCalendarShownChanged: if (calendarLoader.item) calendarLoader.item.shown = box.calendarShown
 
@@ -675,7 +710,7 @@ ShellRoot {
 
       // notification
       NotificationPopup {
-        active: notificationModule.active
+        active: box.notifTakesPill
                 && !notifFullscreenMode
                 && box.activeOsd === ""
         notif: notificationModule.current
@@ -764,7 +799,6 @@ ShellRoot {
           // height follows spotlight (shrinks with results)
           height: spotlightLoader.item ? spotlightLoader.item.height : 388
           opacity: box.spotlight
-                   && !notificationModule.active
                    && box.activeOsd === ""
                    && !box.controlCenter
                    && !box.miniDashboard
@@ -877,7 +911,7 @@ ShellRoot {
       Item {
         anchors.centerIn: parent
         width: box.implicitWidth - 24
-        opacity: box.controlCenter && box.activeOsd === "" && !notificationModule.active && !box.powerMenu && !box.wifiPanelOpen && !box.bluetoothPanelOpen ? 1 : 0
+        opacity: box.controlCenter && box.activeOsd === "" && !notificationModule.active && !box.powerMenu && !box.wifiPanelOpen && !box.bluetoothPanelOpen && !box.audioOutputPanelOpen ? 1 : 0
         visible: opacity > 0
         height: box.controlCenter && box.activeOsd === "" ? box.implicitHeight - 25 : 0
 
@@ -960,6 +994,37 @@ ShellRoot {
         }
       }
 
+      // audio output panel, takes over the cc content inside the box
+      Item {
+        id: audioOutputPanelHost
+        anchors.centerIn: parent
+        width: Math.max(0, box.width - 35)
+        height: box.audioOutputPanelOpen ? Math.max(0, box.height - 25) : 0
+        opacity: box.audioOutputPanelOpen
+                 && !notificationModule.active
+                 && box.activeOsd === "" ? 1 : 0
+        // not "opacity > 0": an invisible item cannot take focus, and the panel
+        // needs it for the escape/arrow/enter handlers
+        visible: box.audioOutputPanelOpen
+        clip: true
+
+        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
+
+        Loader {
+          anchors.fill: parent
+          active: box.audioOutputPanelLoaded
+          asynchronous: true
+
+          sourceComponent: Component {
+            AudioOutputPanel {
+              anchors.fill: parent
+              shown: box.audioOutputPanelOpen
+              onCloseRequested: box.audioOutputPanelOpen = false
+            }
+          }
+        }
+      }
+
       // mini dashboard opens on right click
       Item {
         anchors.centerIn: parent
@@ -1034,6 +1099,45 @@ ShellRoot {
       SystemClock {
         id: clock
         precision: SystemClock.Minutes
+      }
+    }
+
+    // secondary pill below the launcher for notifications that arrive while it is
+    // open. Outside the input mask on purpose: it is display only, clicks pass through
+    Item {
+      id: spotlightNotifPill
+      readonly property bool shown: box.notifUnderSpotlight
+      // slides out from under the launcher
+      property real slide: shown ? 0 : -10 * box.dpi
+      Behavior on slide { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+      width: 328
+      height: 52
+      x: (parent.width - width) / 2
+      y: box.y + box.height * box.dpi + 8 * box.dpi + slide // stays live while the launcher resizes
+      scale: box.dpi
+      transformOrigin: Item.Top
+      opacity: shown ? 1 : 0
+      visible: opacity > 0
+      Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+      // the layer lives on the shadow alone so the surface and text stay sharp when scaled
+      SoftShadow {
+        anchors.fill: parent
+        radius: height / 2
+        visible: Config.showShadows
+      }
+
+      Rectangle {
+        anchors.fill: parent
+        radius: height / 2
+        color: box.color
+      }
+
+      NotificationPopup {
+        active: spotlightNotifPill.shown
+        // keeps the last notification on screen during the fade out
+        notif: fsNotif.displayNotif
       }
     }
 
@@ -1213,6 +1317,7 @@ ShellRoot {
             notifFullscreenMode = fullscreenActive
             box.wifiPanelOpen = false
             box.bluetoothPanelOpen = false
+            box.audioOutputPanelOpen = false
         } else {
             notifFullscreenMode = false
         }

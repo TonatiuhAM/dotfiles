@@ -84,6 +84,7 @@ Row {
               break
             case "network":   box.networkModule = item; break
             case "bluetooth": box.bluetoothModule = item; break
+            case "audioOutput": item.panelToggleRequested.connect(box.toggleAudioOutputPanel); break
             case "clock":     box.clockModule = item; break
             case "vpn":       box.vpnModule = item; break
           }

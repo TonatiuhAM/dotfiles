@@ -188,8 +188,9 @@ Singleton {
     property string transparent: "#00000000"
 
     // shadows and scrims (black alphas, work on any theme)
-    property string shadowSoft: "#7a000000"
-    property string shadowPill: "#b0000000"
+    property string shadowSoft: "#8a000000"
+    property string shadowPill: "#80000000"
+    property string shadowContact: "#66000000"
     property string fadeBottom: "#cc000000"
 
     // semantic status

@@ -80,6 +80,7 @@ Item {
         case "vpn":           return { icon: String.fromCodePoint(0xf099d), color: Theme.vpnFg, text: "on" }
         case "notifications": return { icon: String.fromCodePoint(0xf0f3),  color: Theme.notifFg, text: "7" }
         case "bluetooth":     return { icon: String.fromCodePoint(0xf00af), color: Theme.btFg, text: "on", iconSize: 13 }
+        case "audioOutput":   return { icon: String.fromCodePoint(0xf04c3), color: Theme.btFg, text: "Speakers", iconSize: 13 }
         case "weather":       return { icon: String.fromCodePoint(0xe312),  color: Theme.weatherFg, text: "24°C", iconSize: 11 }
         case "audioVisualizer": return { icon: "",       spectrum: true, color: Theme.fg,     text: "" }
         default:              return { icon: String.fromCodePoint(0xf016),  color: Theme.fg4,    text: name }

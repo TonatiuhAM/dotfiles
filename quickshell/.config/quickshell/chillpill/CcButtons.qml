@@ -25,6 +25,9 @@ RowLayout {
   // the bluetooth panel lives in the cc box (see shell.qml), so just ask for a toggle
   signal bluetoothPanelToggleRequested()
 
+  // same for the audio output panel
+  signal audioOutputPanelToggleRequested()
+
   anchors.top: parent.top
   anchors.topMargin: hasPlayer ? playerHeight + 93 : 5
   anchors.left: parent.left
@@ -106,168 +109,40 @@ RowLayout {
     }
   }
 
-  // timer / countdown
+  // audio output: shows what's playing audio now, click opens the list to switch it
   Rectangle {
-    id: timerBtn
+    id: audioBtn
     implicitWidth: root.buttonWidth
     implicitHeight: root.buttonHeight
     radius: root.buttonRadius
-    color: countdownModule.running
-           ? (timerHover.hovered ? Theme.chipHover(Theme.ccActiveBg2) : Theme.ccActiveBg2)
-           : (timerHover.hovered ? Theme.chipHover(root.buttonBgOff) : root.buttonBgOff)
-    scale: timerMouse.pressed ? 0.93 : 1.0
+    visible: root.controlCenterOpen && !root.mediaAutoOpened
+    color: AudioOutputs.current
+            ? (audioHover.hovered ? Theme.chipHover(Theme.ccActiveBg) : Theme.ccActiveBg)
+            : (audioHover.hovered ? Theme.chipHover(root.buttonBgOff) : root.buttonBgOff)
+    scale: audioMouse.pressed ? 0.93 : 1.0
     Behavior on color { ColorAnimation { duration: 150 } }
     Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutQuad } }
-    property int selectedMinutes: 1
-    property bool burstTriggered: false
-    property bool bursting: false
-    readonly property var burstPalette: Theme.burstPalette
-
-    // hold to burst the running timer with a small explosion
-    function burst() {
-      if (!countdownModule.running && countdownModule.remainingSeconds <= 0) return
-      burstTriggered = true
-      bursting = true
-      burstEndTimer.start()
-      countdownModule.reset()
-      burstFlashAnim.restart()
-      timerRowPop.restart()
-      for (var i = 0; i < burstParticles.count; ++i) burstParticles.itemAt(i).burst()
-    }
-
-    Timer {
-      id: burstHoldTimer
-      interval: 500
-      repeat: false
-      onTriggered: timerBtn.burst()
-    }
-
-    Timer {
-      id: burstEndTimer
-      interval: 560
-      repeat: false
-      onTriggered: timerBtn.bursting = false
-    }
-
     RowLayout {
-      id: timerRow
       anchors.centerIn: parent
       spacing: 5 * root.dpi
-      transformOrigin: Item.Center
       Text {
-        text: {
-          if (countdownModule.running) return String.fromCodePoint(0xf1ade)
-          if (countdownModule.remainingSeconds > 0) return String.fromCodePoint(0xf1ae0)
-          return String.fromCodePoint(0xf13ab)
-        }
-        color: timerBtn.bursting ? Theme.burstFg : (countdownModule.running ? Theme.timerRunningFg : root.buttonFgOff)
-        font { family: Theme.nerdFontFamily; pixelSize: 14 }
+        text: AudioOutputs.iconOf(AudioOutputs.current)
+        color: AudioOutputs.current ? Theme.ccActiveFg : root.buttonFgOff
+        font { family: Theme.nerdFontFamily; pixelSize: 15 }
       }
-      Text {
-        text: countdownModule.running || countdownModule.remainingSeconds > 0
-            ? countdownModule.formatted() : timerBtn.selectedMinutes + "m"
-        color: timerBtn.bursting ? Theme.burstFg : (countdownModule.running ? Theme.fg : root.buttonFgOff)
+      MarqueeText {
+        text: AudioOutputs.labelOf(AudioOutputs.current)
+        color: AudioOutputs.current ? Theme.fg : root.buttonFgOff
         font { family: Theme.fontFamily; pixelSize: 10; weight: 400 }
+        maxWidth: 50
       }
     }
-
-    // quick orange flash on the button face
-    Rectangle {
-      id: burstFlash
-      anchors.fill: parent
-      radius: root.buttonRadius
-      color: Theme.burstFg
-      visible: false
-      opacity: 0
-    }
-
-    SequentialAnimation {
-      id: burstFlashAnim
-      running: false
-      onStarted: burstFlash.visible = true
-      NumberAnimation { target: burstFlash; property: "opacity"; from: 0.85; to: 0; duration: 400; easing.type: Easing.OutQuad }
-      ScriptAction { script: burstFlash.visible = false }
-    }
-
-    // the timer glyph pops and vanishes
-    SequentialAnimation {
-      id: timerRowPop
-      running: false
-      ParallelAnimation {
-        NumberAnimation { target: timerRow; property: "scale"; to: 1.8; duration: 200; easing.type: Easing.OutQuad }
-        NumberAnimation { target: timerRow; property: "opacity"; to: 0; duration: 240; easing.type: Easing.OutQuad }
-      }
-      ScriptAction { script: { timerRow.scale = 1; timerRow.opacity = 1 } }
-    }
-
-    // debris flying out from the center
-    Repeater {
-      id: burstParticles
-      anchors.centerIn: parent
-      model: 10
-      delegate: Rectangle {
-        id: p
-        property real tx: 0
-        property real ty: 0
-        width: (3 + Math.random() * 4) * root.dpi
-        height: width
-        radius: width / 2
-        color: timerBtn.burstPalette[index % timerBtn.burstPalette.length]
-        x: -width / 2
-        y: -height / 2
-        visible: false
-        opacity: 0
-        function burst() {
-          var d = (22 + Math.random() * 48) * root.dpi
-          var a = Math.random() * 2 * Math.PI
-          tx = Math.cos(a) * d
-          ty = Math.sin(a) * d
-          visible = true
-          fly.restart()
-        }
-        SequentialAnimation {
-          id: fly
-          running: false
-          ParallelAnimation {
-            NumberAnimation { target: p; property: "x"; from: -p.width / 2; to: p.tx; duration: 500; easing.type: Easing.OutCubic }
-            NumberAnimation { target: p; property: "y"; from: -p.height / 2; to: p.ty; duration: 500; easing.type: Easing.OutCubic }
-            NumberAnimation { target: p; property: "opacity"; from: 1; to: 0; duration: 500; easing.type: Easing.OutCubic }
-          }
-        }
-      }
-    }
-
-    HoverHandler { id: timerHover }
+    HoverHandler { id: audioHover }
     MouseArea {
-      id: timerMouse
+      id: audioMouse
       anchors.fill: parent
-      acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
       cursorShape: Qt.PointingHandCursor
-      onPressed: (mouse) => {
-        if (mouse.button !== Qt.LeftButton) return
-        timerBtn.burstTriggered = false
-        if (countdownModule.running || countdownModule.remainingSeconds > 0) {
-          burstHoldTimer.start()
-        }
-      }
-      onReleased: (mouse) => {
-        if (mouse.button !== Qt.LeftButton) return
-        burstHoldTimer.stop()
-      }
-      onClicked: (mouse) => {
-        if (mouse.button === Qt.LeftButton && timerBtn.burstTriggered) return
-        if (mouse.button === Qt.MiddleButton) { countdownModule.reset(); return }
-        if (mouse.button === Qt.RightButton) {
-          if (countdownModule.running || countdownModule.remainingSeconds > 0) return
-          const presets = Config.timerPresets
-          const idx = presets.indexOf(timerBtn.selectedMinutes)
-          timerBtn.selectedMinutes = presets[(idx + 1) % presets.length]
-          return
-        }
-        if (countdownModule.running) { countdownModule.pause(); return }
-        if (countdownModule.remainingSeconds > 0) { countdownModule.resume(); return }
-        countdownModule.start(timerBtn.selectedMinutes)
-      }
+      onClicked: root.audioOutputPanelToggleRequested()
     }
   }
 

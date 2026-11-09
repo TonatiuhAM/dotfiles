@@ -38,6 +38,7 @@ Item {
     notificationPopup: notificationModule.active
     onWifiPanelToggleRequested: box.wifiPanelOpen = !box.wifiPanelOpen
     onBluetoothPanelToggleRequested: box.bluetoothPanelOpen = !box.bluetoothPanelOpen
+    onAudioOutputPanelToggleRequested: box.audioOutputPanelOpen = !box.audioOutputPanelOpen
   }
 
   CcSliders {
