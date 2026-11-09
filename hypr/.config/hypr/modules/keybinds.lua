@@ -38,6 +38,8 @@ hl.bind("SUPER + Z", function()
 	end
 end, { description = "Alterna ancho entre actual y máximo" })
 
+hl.bind("SUPER + ALT + Z", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
+
 -- Básicos
 hl.bind("SUPER + Return", hl.dsp.exec_cmd(var.terminal))
 hl.bind("SUPER + SHIFT + Return", hl.dsp.exec_cmd(var.terminal .. " sh -c 'tmux attach || tmux'"))
@@ -124,28 +126,6 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
--- HELIUM BROWSER: Navegación entre pestañas con Ctrl+h,l
-hl.bind(
-	"CTRL+h",
-	hl.dsp.exec_cmd(
-		"bash -c 'if hyprctl activewindow | grep -q \"class: helium\"; then wtype -M ctrl -M shift -k Tab -m shift -m ctrl; else wtype -M ctrl -k h -m ctrl; fi'"
-	)
-)
-
-hl.bind(
-	"CTRL+l",
-	hl.dsp.exec_cmd(
-		"bash -c 'if hyprctl activewindow | grep -q \"class: helium\"; then wtype -M ctrl -k Tab -m ctrl; else wtype -M ctrl -k l -m ctrl; fi'"
-	)
-)
-
-hl.bind(
-	"CTRL+space",
-	hl.dsp.exec_cmd(
-		"bash -c 'if hyprctl activewindow | grep -q \"class: helium\"; then wtype -M ctrl -k l -m ctrl; else wtype -k space; fi'"
-	)
-)
-
 -- Glass magnifier zoom
 local MAX_ZOOM = 3
 local MIN_ZOOM = 1
@@ -166,10 +146,10 @@ local function zoom(offset)
 	hl.config({ cursor = { zoom_factor = current } })
 end
 
-hl.bind("SUPER + ALT+ Z", zoom)
-hl.bind("SUPER + KP_ADD", function()
+hl.bind("SUPER + SHIFT+ Z", zoom)
+hl.bind("SUPER + ALT + MINUS", function()
 	zoom(0.5)
 end)
-hl.bind("SUPER + KP_Subtract", function()
+hl.bind("SUPER + ALT + SHIFT + MINUS", function()
 	zoom(-0.5)
 end)

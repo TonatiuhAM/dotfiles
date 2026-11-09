@@ -13,8 +13,8 @@ local colors = require('themes.catppuccin-mocha')
 -- CONFIGURACIÓN PRINCIPAL
 hl.config({
 	general = {
-		gaps_in = 5,
-		gaps_out = { top = 16, right = 9, bottom = 9, left = 9 },
+		gaps_in = 8,
+		gaps_out = { top = 18, right = 28, bottom = 20, left = 28 },
 		border_size = 2,
 		col = {
 			active_border = colors.teal,
@@ -47,15 +47,17 @@ hl.config({
 	},
 
 	decoration = {
-		rounding = 6,
-		rounding_power = 2.0,
+		rounding = 20,
+		rounding_power = 2.5,
 		active_opacity = 1.0,
 		inactive_opacity = 1,
 		shadow = {
-			enabled = true,
-			range = 5,
-			render_power = 3,
-			color = "rgba(00000066)",
+		    enabled = true,
+		    range = 25,
+		    render_power = 2,
+		    color = "rgba(00000099)",
+		    color_inactive = "rgba(00000066)",
+		    offset = "0 4",
 		},
 		blur = {
 			enabled = true,
