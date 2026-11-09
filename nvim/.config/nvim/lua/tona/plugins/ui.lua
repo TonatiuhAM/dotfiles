@@ -1,7 +1,8 @@
-vim.o.cmdheight = 0
+-- tiny-cmdline: el cmdline `:` como caja flotante. Con cmdheight=0 necesita dónde
+-- aparecer, y cerca de arriba es donde ya están los ojos.
+-- Requiere ui2, que se activa al final de config/options.lua.
 vim.pack.add({ "https://github.com/rachartier/tiny-cmdline.nvim" })
 
-require("vim._core.ui2").enable({})
 require("tiny-cmdline").setup({
     -- Cmdline window width
     width = {
@@ -13,7 +14,7 @@ require("tiny-cmdline").setup({
     -- Window position ("N%" = fraction of available space, integer = absolute columns/rows)
     position = {
         x = "50%",  -- horizontal: "0%" = left, "50%" = center, "100%" = right
-        y = "50%",  -- vertical:   "0%" = top,  "50%" = center, "100%" = bottom
+        y = "20%",  -- vertical:   "0%" = top,  "50%" = center, "100%" = bottom
     },
 
     -- Border style for the floating window

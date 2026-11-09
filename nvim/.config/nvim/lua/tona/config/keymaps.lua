@@ -9,12 +9,21 @@ local M = {}
 -- ── General ────────────────────────────────────────────────
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>', { desc = 'Clear search highlight' })
 vim.keymap.set({ 'n', 'v' }, 'ñ', ':', { noremap = true, desc = 'Abrir línea de comandos' })
-vim.keymap.set({ 'n', 'v' }, 'Ñ', ';', { noremap = true, desc = 'Abrir línea de comandos' })
+vim.keymap.set({ 'n', 'v' }, 'Ñ', ';', { noremap = true, desc = 'Repetir último f/t (;)' })
 vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic [Q]uickfix list' })
 
 vim.keymap.set('x', 'p', [["_dP]], { desc = 'Paste without yanking' }) -- pega sin sobreescribir el registro
 vim.keymap.set('n', 'n', 'nzzzv', { desc = 'Next match (centered)' })
 vim.keymap.set('n', 'N', 'Nzzzv', { desc = 'Previous match (centered)' })
+
+vim.keymap.set({ 'n', 'x' }, '+', '<C-a>', { desc = 'Incrementar número' })
+vim.keymap.set({ 'n', 'x' }, '-', '<C-x>', { desc = 'Decrementar número' })
+
+-- Sin tocar registros: lo borrado va al black hole ("_), el paste usa el último yank ("0).
+vim.keymap.set({ 'n', 'x' }, 'x', '"_x', { desc = 'Borrar carácter sin copiar' })
+vim.keymap.set({ 'n', 'x' }, '<leader>d', '"_d', { desc = 'Delete sin copiar' })
+vim.keymap.set({ 'n', 'x' }, '<leader>c', '"_c', { desc = 'Change sin copiar' })
+vim.keymap.set({ 'n', 'x' }, '<leader>p', '"0p', { desc = 'Paste del último yank' })
 
 vim.keymap.set('n', '<leader>fR', [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]], { desc = '[F]ind and [r]eplace' })
 vim.keymap.set('i', 'jk', '<Esc>', { noremap = true, silent = true, desc = 'Exit insert mode' })
@@ -62,156 +71,77 @@ vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right win
 vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
 vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
 
+vim.keymap.set('n', 'ss', '<cmd>split<CR>', { desc = 'Split horizontal (abajo)' })
+vim.keymap.set('n', 'sv', '<cmd>vsplit<CR>', { desc = 'Split vertical (derecha)' })
+
 vim.keymap.set('n', '<C-S-h>', '<C-w>H', { desc = 'Move window to the left' })
 vim.keymap.set('n', '<C-S-l>', '<C-w>L', { desc = 'Move window to the right' })
 vim.keymap.set('n', '<C-S-j>', '<C-w>J', { desc = 'Move window to the lower' })
 vim.keymap.set('n', '<C-S-k>', '<C-w>K', { desc = 'Move window to the upper' })
 
-vim.keymap.set("n", "<S-k>", ":bnext<CR>", { desc = "Buffer siguiente" })
-vim.keymap.set("n", "<S-j>", ":bprevious<CR>", { desc = "Buffer anterior" })
-vim.keymap.set("n", "<C-b>d", ":bdelete<CR>", { desc = "Delete Buffer" })
-vim.keymap.set("n", "<C-b>n", ":enew<CR>", { desc = "New empty buffer" })
+-- NOTE: <Tab> en normal es lo mismo que <C-i> (avanzar en el jumplist) salvo en
+-- terminales que los distinguen (kitty sí). Por eso <C-i> sigue funcionando en kitty.
+vim.keymap.set('n', '<Tab>', '<cmd>bnext<CR>', { desc = 'Buffer siguiente' })
+vim.keymap.set('n', '<S-Tab>', '<cmd>bprevious<CR>', { desc = 'Buffer anterior' })
+-- Cierra solo el buffer (no Neovim); con `confirm` pregunta si hay cambios sin guardar.
+vim.keymap.set('n', '<leader>bd', '<cmd>bdelete<CR>', { desc = '[B]uffer [D]elete' })
+vim.keymap.set({ 'n', 'x' }, '<C-b>', '<Nop>', { desc = 'Desactivado (página arriba)' })
 
--- ── Picker (mini.pick) ─────────────────────────────────────
-local function smart_picker()
-  local cwd = vim.fn.getcwd()
-  local cwd_pattern = '^' .. vim.pesc(cwd) .. '/'
-  local seen = {}
-  local items = {}
-
-  local function add_item(path)
-    if not path or path == '' then return end
-    -- Normalizar a ruta relativa si está dentro del cwd
-    local rel = path:gsub(cwd_pattern, '')
-    -- Verificar si existe el archivo (usando la ruta absoluta o relativa válida)
-    local full_path = rel:sub(1, 1) == '/' and rel or (cwd .. '/' .. rel)
-    if not seen[rel] and vim.fn.filereadable(full_path) == 1 then
-      seen[rel] = true
-      table.insert(items, rel)
-    end
-  end
-
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].buflisted then
-      local name = vim.api.nvim_buf_get_name(buf)
-      add_item(name)
-    end
-  end
-
-  for _, file in ipairs(vim.v.oldfiles or {}) do
-    if file:find(cwd_pattern) then
-      add_item(file)
-    end
-  end
-
-  local fd_cmd = { 'fd', '--type', 'f', '--hidden', '--exclude', '.git' }
-  local all_files = vim.fn.systemlist(fd_cmd)
-  if vim.v.shell_error == 0 then
-    for _, file in ipairs(all_files) do
-      add_item(file)
-    end
-  end
-
-  MiniPick.start({
-    source = {
-      items = items,
-      name = 'Smart Files',
-      show = function(buf_id, items_to_show, query)
-        MiniPick.default_show(buf_id, items_to_show, query, { show_icons = true })
-      end,
-    },
-  })
+-- ── Picker (snacks.picker) ─────────────────────────────────
+-- Solo los básicos, cada uno con dos atajos: `;<letra>` y `<leader>f<letra>`.
+-- `files` y `grep` incluyen ocultos (ver tona/plugins/snacks.lua).
+local function map_picker(short, long, fn, desc)
+  vim.keymap.set('n', short, fn, { desc = desc })
+  vim.keymap.set('n', long, fn, { desc = desc })
 end
 
-vim.keymap.set('n', '<C-p>', smart_picker, { desc = 'Buscar archivos' })
+map_picker(';f', '<leader>ff', function() Snacks.picker.files() end, '[F]ind [F]iles')
+map_picker(';g', '<leader>fg', function() Snacks.picker.grep() end, '[F]ind by [G]rep (live, con ocultos)')
+map_picker('//', '<leader>fb', function() Snacks.picker.buffers() end, '[F]ind [B]uffers abiertos')
+map_picker(';d', '<leader>fd', function() Snacks.picker.diagnostics() end, '[F]ind [D]iagnostics')
+map_picker(';n', '<leader>fn', function() MiniNotify.show_history() end, '[F]ind [N]otification history')
 
-vim.keymap.set('n', '<leader>ff', function()
-  MiniPick.builtin.cli({
-    command = { 'fd', '--type', 'f', '--hidden', '--exclude', '.git' },
-  }, {
-    source = {
-      name = 'Files (hidden)',
-    },
-  })
-end, { desc = '[F]ind [F]iles' })
+-- Notas por tag: lista los #tags de ~/documents/notas y luego grep de las notas con el elegido.
+local notes_dir = vim.fn.expand '~/documents/notas/'
 
-vim.keymap.set('n', '<leader>fg', function()
-  MiniPick.builtin.grep_live()
-end, { desc = '[F]ind by [G]rep' })
+local function pick_notes_by_tag()
+  local output = vim.fn.systemlist {
+    'rg', '-P', '--no-filename', '--only-matching', '--no-heading',
+    '-e', '(?<=^|\\s)#[a-zA-Z][\\w-]*',
+    notes_dir,
+  }
+  if vim.v.shell_error ~= 0 or #output == 0 then
+    vim.notify('No se encontraron etiquetas válidas en ' .. notes_dir, vim.log.levels.WARN)
+    return
+  end
 
--- NOTE: DIAGNOSTICS
-vim.keymap.set('n', '<leader>fd', function()
-  MiniExtra.pickers.diagnostic({ scope = 'all' })
-end, { desc = '[F]ind [D]iagnostics' })
-
-vim.keymap.set('n', '<leader>fr', function()
-  MiniExtra.pickers.oldfiles()
-end, { desc = '[F]ind [R]ecent Files' })
-
-vim.keymap.set('n', '<leader>/', function()
-  MiniExtra.pickers.buf_lines({ scope = 'current' })
-end, { desc = '[/] Fuzzily search in current buffer' })
-
-vim.keymap.set('n', '<leader>f/', function()
-  MiniExtra.pickers.buf_lines({ scope = 'all' })
-end, { desc = '[F]ind [/] in Open Files' })
-
-vim.keymap.set('n', '<leader>fn', function()
-  local config_dir = vim.fn.stdpath('config')
-  local tool = vim.fn.executable('fd') == 1 and 'fd' or 'find'
-  local post = tool == 'fd' and { '--follow' } or { '-L' }
-
-  MiniPick.builtin.files(
-    { tool = tool, post = post },
-    { source = { cwd = config_dir, name = 'Neovim Config' } }
-  )
-end, { desc = '[F]ind [N]eovim files' })
-
-vim.keymap.set('n', '<leader>fm', function()
-  MiniExtra.pickers.marks()
-end, { desc = '[F]ind Marks' })
-
-vim.keymap.set('n', '<leader>fb', function() MiniPick.builtin.files() end, { desc = '[F]ind [B]uffers' })
-
--- ── Pantalla de inicio (mini.starter) ──────────────────────
-local function starter_smart_picker()
-  local cwd = vim.fn.getcwd()
-  local cwd_pattern = '^' .. vim.pesc(cwd) .. '/'
-  local seen = {}
-  local items = {}
-
-  local function add_item(path)
-    if not path or path == '' then return end
-    local rel = path:gsub(cwd_pattern, '')
-    if not seen[rel] and vim.fn.filereadable(path) == 1 then
-      seen[rel] = true
-      table.insert(items, rel)
+  local seen, items = {}, {}
+  for _, raw_tag in ipairs(output) do
+    local tag = vim.trim(raw_tag)
+    local is_hex_color = tag:match '^#[0-9a-fA-F]+$' and (#tag == 4 or #tag == 7 or #tag == 9)
+    if not is_hex_color and not seen[tag] then
+      seen[tag] = true
+      table.insert(items, { text = tag })
     end
   end
+  table.sort(items, function(a, b) return a.text < b.text end)
 
-  for _, oldfile in ipairs(vim.v.oldfiles or {}) do
-    if oldfile:find(cwd_pattern) then add_item(oldfile) end
-  end
-
-  local fd_cmd = { 'fd', '--type', 'f', '--hidden', '--exclude', '.git' }
-  local all_files = vim.fn.systemlist(fd_cmd)
-  if vim.v.shell_error == 0 then
-    for _, file in ipairs(all_files) do
-      add_item(file)
-    end
-  end
-
-  MiniPick.start {
-    source = {
-      items = items,
-      name = 'Smart Files',
-      show = function(buf_id, items_to_show, query)
-        MiniPick.default_show(buf_id, items_to_show, query, { show_icons = true })
-      end,
-    },
+  Snacks.picker.pick {
+    title = 'Etiquetas de Notas',
+    items = items,
+    format = 'text',
+    layout = { preset = 'select' },
+    confirm = function(picker, item)
+      picker:close()
+      if not item then return end
+      Snacks.picker.grep { title = 'Notas con: ' .. item.text, cwd = notes_dir, search = item.text, regex = false, live = false }
+    end,
   }
 end
 
+map_picker(';t', '<leader>ft', pick_notes_by_tag, '[F]ind notes by [T]ag')
+
+-- ── Pantalla de inicio (mini.starter) ──────────────────────
 -- Remaps solo para la pantalla de inicio de mini.starter.
 -- Se hace en `User MiniStarterOpened` para que sobreescriba los mapas
 -- internos que mini.starter aplica al abrir su buffer.
@@ -222,15 +152,6 @@ vim.api.nvim_create_autocmd('User', {
     local buf = vim.api.nvim_get_current_buf()
     if vim.bo[buf].filetype ~= 'ministarter' then return end
 
-    vim.keymap.set('n', '<C-p>', function()
-      MiniStarter.close()
-      vim.schedule(starter_smart_picker)
-    end, {
-      buffer = buf,
-      nowait = true,
-      silent = true,
-      desc = 'Starter: Smart search',
-    })
     vim.keymap.set('n', '<C-S-n>', function() MiniStarter.update_current_item 'prev' end, {
       buffer = buf,
       nowait = true,
@@ -243,15 +164,16 @@ vim.api.nvim_create_autocmd('User', {
 -- ── LSP ────────────────────────────────────────────────────
 -- Pickers LSP: si cambias de picker plugin, aquí es donde se actualiza.
 vim.api.nvim_create_autocmd('LspAttach', {
-  group = vim.api.nvim_create_augroup('telescope-lsp-attach', { clear = true }),
+  group = vim.api.nvim_create_augroup('picker-lsp-attach', { clear = true }),
   callback = function(event)
     local buf = event.buf
-    vim.keymap.set('n', 'grr', function() MiniExtra.pickers.lsp({ scope = 'references' }) end, { buffer = buf, desc = '[G]oto [R]eferences' })
-    vim.keymap.set('n', 'gri', function() MiniExtra.pickers.lsp({ scope = 'implementation' }) end, { buffer = buf, desc = '[G]oto [I]mplementation' })
-    vim.keymap.set('n', 'grd', function() MiniExtra.pickers.lsp({ scope = 'definition' }) end, { buffer = buf, desc = '[G]oto [D]efinition' })
-    vim.keymap.set('n', 'gO',  function() MiniExtra.pickers.lsp({ scope = 'document_symbol' }) end, { buffer = buf, desc = 'Open Document Symbols' })
-    vim.keymap.set('n', 'gW',  function() MiniExtra.pickers.lsp({ scope = 'workspace_symbol' }) end, { buffer = buf, desc = 'Open Workspace Symbols' })
-    vim.keymap.set('n', 'grt', function() MiniExtra.pickers.lsp({ scope = 'type_definition' }) end, { buffer = buf, desc = '[G]oto [T]ype Definition' })  end,
+    vim.keymap.set('n', 'grr', function() Snacks.picker.lsp_references() end, { buffer = buf, desc = '[G]oto [R]eferences' })
+    vim.keymap.set('n', 'gri', function() Snacks.picker.lsp_implementations() end, { buffer = buf, desc = '[G]oto [I]mplementation' })
+    vim.keymap.set('n', 'grd', function() Snacks.picker.lsp_definitions() end, { buffer = buf, desc = '[G]oto [D]efinition' })
+    vim.keymap.set('n', 'gO', function() Snacks.picker.lsp_symbols() end, { buffer = buf, desc = 'Open Document Symbols' })
+    vim.keymap.set('n', 'gW', function() Snacks.picker.lsp_workspace_symbols() end, { buffer = buf, desc = 'Open Workspace Symbols' })
+    vim.keymap.set('n', 'grt', function() Snacks.picker.lsp_type_definitions() end, { buffer = buf, desc = '[G]oto [T]ype Definition' })
+  end,
 })
 
 vim.api.nvim_create_autocmd('LspAttach', {
@@ -323,8 +245,7 @@ function M.gitsigns_on_attach(bufnr)
   map({ 'o', 'x' }, 'ih', gitsigns.select_hunk, { desc = 'git select [h]unk' })
 end
 
--- ── Git (mini.extra, lazygit) ──────────────────────────────
-vim.keymap.set('n', '<leader>gb', function() MiniExtra.pickers.git_branches() end, { desc = 'Git Branches' })
+-- ── Git (lazygit) ─────────────────────────────────────────
 
 local function open_lazygit()
   -- Dimensiones: 90% del ancho y alto de la pantalla
@@ -368,7 +289,7 @@ vim.keymap.set('n', '<F5>', function() require('dap').continue() end, { desc = '
 vim.keymap.set('n', '<F1>', function() require('dap').step_into() end, { desc = 'Debug: Step Into' })
 vim.keymap.set('n', '<F2>', function() require('dap').step_over() end, { desc = 'Debug: Step Over' })
 vim.keymap.set('n', '<F3>', function() require('dap').step_out() end, { desc = 'Debug: Step Out' })
-vim.keymap.set('n', '<leader>tb', function() require('dap').toggle_breakpoint() end, { desc = 'Debug: Toggle Breakpoint' })
+vim.keymap.set('n', '<F9>', function() require('dap').toggle_breakpoint() end, { desc = 'Debug: Toggle Breakpoint' })
 vim.keymap.set('n', '<leader>B', function() require('dap').set_breakpoint(vim.fn.input 'Breakpoint condition: ') end, { desc = 'Debug: Set Breakpoint' })
 vim.keymap.set('n', '<F7>', function() require('dapui').toggle() end, { desc = 'Debug: See last session result.' }) -- ve el output tras una excepción no manejada
 

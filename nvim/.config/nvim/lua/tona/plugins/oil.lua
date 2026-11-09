@@ -3,8 +3,11 @@ vim.pack.add {
 }
 
 require('oil').setup {
-  default_file_explorer = true,
+  default_file_explorer = true, -- reemplaza a netrw
   show_hidden = true,
+  columns = { 'icon', 'permissions' },
+  -- Al renombrar/mover, pide al LSP que actualice los imports y guarda esas ediciones solo.
+  lsp_file_methods = { enabled = true, autosave_changes = true },
   is_hidden_file = function(name, bufnr) return false end,
   keymaps = {
     ['H'] = { 'actions.parent', mode = 'n' }, -- "H" (SHift + H) Subir al directorio padre
@@ -24,6 +27,17 @@ require('oil').setup {
     win_options = {},
   },
 }
+
+-- Oil crea sus buffers sin listar. Los abiertos en ventana normal (`nvim .`, `:Oil`)
+-- se listan para que salgan en la tabline (~/foo); el flotante de <leader>e no.
+vim.api.nvim_create_autocmd('User', {
+  pattern = 'OilEnter',
+  callback = function(args)
+    local buf = args.data.buf
+    local win = vim.fn.bufwinid(buf)
+    if win ~= -1 and vim.api.nvim_win_get_config(win).relative == '' then vim.bo[buf].buflisted = true end
+  end,
+})
 
 vim.api.nvim_create_autocmd("User", {
   pattern = "OilEnter",

@@ -1,12 +1,12 @@
 -- ============================================================
--- MINI.NVIM — icons, textobjects, surround, statusline. Atajos en
+-- MINI.NVIM — icons, textobjects, surround, pick, starter... Atajos en
 -- tona/config/keymaps.lua.
 -- ============================================================
 
 vim.pack.add { 'https://github.com/nvim-mini/mini.nvim' }
 
 -- [[ mini.icons ]]
--- Debe cargar antes que Telescope: mockea nvim-web-devicons para
+-- Debe cargar pronto: mockea nvim-web-devicons para
 -- plugins que aún dependen de esa API.
 if vim.g.have_nerd_font then
   require('mini.icons').setup()
@@ -23,29 +23,11 @@ require('mini.ai').setup {
 -- [[ mini.surround ]] — saiw) [S]urround [A]dd [I]nner [W]ord · sd' [S]urround [D]elete · sr)' [S]urround [R]eplace
 require('mini.surround').setup()
 
--- [[ mini.statusline ]]
-local statusline = require 'mini.statusline'
-statusline.setup { use_icons = vim.g.have_nerd_font }
----@diagnostic disable-next-line: duplicate-set-field
-statusline.section_location = function() return '%2l:%-2v' end
-
 -- [[ mini.cmdline]]
 require('mini.cmdline').setup()
 
--- [[ mini.tabline]]
-require('mini.tabline').setup()
-
-require('mini.extra').setup()
 require('mini.git').setup()
 require('mini.notify').setup({ lsp_progress = { enable = false } })
-
-require('mini.pick').setup({
-  source = {
-    show = function(buf_id, items_to_show, query)
-      MiniPick.default_show(buf_id, items_to_show, query, { show_icons = true })
-    end,
-  },
-})
 
 -- [[ mini.starter ]]
 local starter = require 'mini.starter'
@@ -78,14 +60,7 @@ local function project_section(max_items)
       table.insert(items, {
         name = string.format('%s (%s)', project_name, project_path),
         section = 'Projects',
-        action = function()
-          MiniPick.builtin.files({}, {
-            source = {
-              cwd = root,
-              name = 'Project Files',
-            },
-          })
-        end,
+        action = function() Snacks.picker.files { cwd = root, title = 'Project Files' } end,
       })
     end
 

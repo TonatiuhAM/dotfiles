@@ -64,22 +64,17 @@ local function markdown_menu()
     { text = " Enlace: Insertar Markdown Link",       run = function() feed_normal_keys("<Plug>(MarkdownPlusInsertLink)") end },
   }
 
-  local ok, MiniPick = pcall(require, "mini.pick")
-  if not ok then
-    vim.notify("mini.pick no está disponible", vim.log.levels.ERROR)
-    return
-  end
-
-  MiniPick.start({
-    source = {
-      items = actions,
-      name = "Markdown Plus Actions",
-      choose = function(item)
-        if item and item.run then
-          item.run()
-        end
-      end,
-    },
+  Snacks.picker.pick({
+    title = "Markdown Plus Actions",
+    items = actions, -- cada item ya trae `text` (lo que se busca y se muestra)
+    format = "text",
+    layout = { preset = "select" },
+    confirm = function(picker, item)
+      picker:close()
+      if item and item.run then
+        item.run()
+      end
+    end,
   })
 end
 
@@ -188,65 +183,3 @@ vim.keymap.set({ "n", "x"}, "<localleader>`", "<Plug>(MarkdownPlusCode)", {
   remap = true,
   desc = "Inline Code"
 })
-
--- Función para busqueda de tags en notas
-local notes_dir = vim.fn.expand("~/documents/notas/")
-
-local function pick_notes_by_tag()
-  local cmd = {
-    "rg",
-    "-P",
-    "--no-filename",
-    "--only-matching",
-    "--no-heading",
-    "-e", "(?<=^|\\s)#[a-zA-Z][\\w-]*",
-    notes_dir,
-  }
-
-  local output = vim.fn.systemlist(cmd)
-
-  if vim.v.shell_error ~= 0 or #output == 0 then
-    vim.notify("No se encontraron etiquetas válidas en " .. notes_dir, vim.log.levels.WARN)
-    return
-  end
-
-  local seen = {}
-  local tags = {}
-
-  for _, raw_tag in ipairs(output) do
-    local tag = vim.trim(raw_tag)
-
-    local is_hex_color = tag:match("^#[0-9a-fA-F]+$") and (#tag == 4 or #tag == 7 or #tag == 9)
-
-    if not is_hex_color and not seen[tag] then
-      seen[tag] = true
-      table.insert(tags, tag)
-    end
-  end
-
-  table.sort(tags)
-
-  MiniPick.start({
-    source = {
-      items = tags,
-      name = "Etiquetas de Notas",
-      choose = function(selected_tag)
-        if not selected_tag then return end
-
-        vim.schedule(function()
-          MiniPick.builtin.grep({
-            pattern = selected_tag,
-          }, {
-            source = {
-              cwd = notes_dir,
-              name = "Notas con: " .. selected_tag,
-            },
-          })
-        end)
-      end,
-    },
-  })
-end
-
--- Keymap para invocar el selector de tags
-vim.keymap.set("n", "<localleader>t", pick_notes_by_tag, { desc = "Listar y buscar por [t]ags" })

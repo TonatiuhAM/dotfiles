@@ -49,7 +49,7 @@ require('blink.cmp').setup {
   fuzzy = { implementation = 'prefer_rust_with_warning' }, -- alternativa: 'lua'
   signature = { enabled = true },
 
-  -- Cmdline (":") desactivado: choca con vim._core.ui2 (tiny-cmdline.lua) y se
+  -- Cmdline (":") desactivado: choca con vim._core.ui2 (config/options.lua) y se
   -- queda en "Loading...". El autocompletado del cmdline lo cubre mini.cmdline
   -- (tona/plugins/mini.lua), que trabaja sobre el wildmenu nativo en vez de
   -- pasar por la fuente async 'cmdline' de blink.

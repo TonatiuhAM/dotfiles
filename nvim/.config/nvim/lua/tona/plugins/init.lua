@@ -1,9 +1,8 @@
 -- Primero, en orden explícito, los plugins con dependencias de carga.
 local ordered = {
   'catppuccin', 'matugen', -- colorscheme
-  'mini', -- antes que telescope: mockea nvim-web-devicons
+  'mini', -- pronto: mockea nvim-web-devicons para los plugins que lo usan (lualine, ...)
   'treesitter',
-  'telescope',
   'completion',
   'conform',
   'lsp',
