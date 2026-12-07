@@ -1,31 +1,23 @@
 #!/usr/bin/env bash
+# Inicia sesión en Hyprland (uwsm) sin contraseña, una sola vez, para usar
+# Sunshine/Moonlight a distancia. Plasma Login Manager (Fedora KDE).
 
 USER_NAME="tona"
-GDM_CONF="/etc/gdm/custom.conf"
+SESSION="hyprland-uwsm.desktop"
+DROPIN="/etc/plasmalogin.conf.d/90-remote-autologin.conf"
 
-echo "[+] Activando inicio de sesión automático para $USER_NAME..."
+echo "[+] Activando inicio de sesión automático para $USER_NAME ($SESSION)..."
+printf '[Autologin]\nUser=%s\nSession=%s\nRelogin=false\n' "$USER_NAME" "$SESSION" \
+  | sudo tee "$DROPIN" >/dev/null
 
-# 1. Habilitar Autologin en custom.conf usando sed
-sudo sed -i "s/^#\?AutomaticLoginEnable\s*=.*/AutomaticLoginEnable=True/" "$GDM_CONF" || true
-if ! grep -q "AutomaticLoginEnable=True" "$GDM_CONF"; then
-  sudo sed -i "/\[daemon\]/a AutomaticLoginEnable=True" "$GDM_CONF"
-fi
+echo "[+] Reiniciando Plasma Login Manager para entrar a Hyprland..."
+sudo systemctl restart plasmalogin
 
-if grep -q "AutomaticLogin=" "$GDM_CONF"; then
-  sudo sed -i "s/^#\?AutomaticLogin=.*/AutomaticLogin=$USER_NAME/" "$GDM_CONF"
-else
-  sudo sed -i "/AutomaticLoginEnable=True/a AutomaticLogin=$USER_NAME" "$GDM_CONF"
-fi
-
-echo "[+] Reiniciando GDM para entrar a Hyprland..."
-sudo systemctl restart gdm
-
-# Esperar unos segundos a que GDM procese el autologin
+# Esperar unos segundos a que PLM procese el autologin
 sleep 5
 
-echo "[+] Restaurando configuración de GDM para pedir contraseña en el próximo reinicio..."
-sudo sed -i "s/^AutomaticLoginEnable=True/#AutomaticLoginEnable=True/" "$GDM_CONF"
-sudo sed -i "s/^AutomaticLogin=$USER_NAME/#AutomaticLogin=$USER_NAME/" "$GDM_CONF"
+echo "[+] Quitando el autologin para que el próximo arranque pida contraseña..."
+sudo rm -f "$DROPIN"
 
 echo "[+] Sesión iniciada. Esperando a que Sunshine arranque..."
 for i in {1..30}; do
