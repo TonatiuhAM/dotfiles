@@ -6,5 +6,6 @@ if [ -d "$HOME/.config/environment.d" ]; then
     for f in "$HOME/.config/environment.d/"*.conf; do
         [ -f "$f" ] && source "$f"
     done
+    unset f
     set +a
 fi
