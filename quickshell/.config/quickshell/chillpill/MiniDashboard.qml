@@ -108,11 +108,22 @@ Item {
 
   // show battery in mini dashboard too
   Battery {
+    id: hostBattery
     fontSize: 14
     anchors.top: parent.top
     anchors.right: parent.right
     anchors.topMargin: 8
     anchors.rightMargin: 12
+  }
+
+  // 2.4G dongle devices (keyboard/mouse) battery, left of the host battery.
+  // Lives only while the dashboard is open, so it polls only while visible
+  DongleBattery {
+    fontSize: 12
+    pollSeconds: 10
+    anchors.right: hostBattery.left
+    anchors.rightMargin: 12
+    anchors.verticalCenter: hostBattery.verticalCenter
   }
 
   // internet protocol information

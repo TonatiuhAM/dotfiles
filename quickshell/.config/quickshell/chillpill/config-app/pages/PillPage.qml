@@ -5,7 +5,7 @@ import ".."
 Page {
     Heading { text: "PILL MODULES" }
     ModulesEditor {
-        known: ["battery", "volume", "workspaces", "network", "clock", "brightness", "vpn", "notifications", "bluetooth", "audioOutput", "weather", "audioVisualizer"]
+        known: ["battery", "volume", "workspaces", "network", "clock", "brightness", "vpn", "notifications", "bluetooth", "audioOutput", "weather", "audioVisualizer", "dongleBattery"]
         value: ConfigStore.cfg.pillModules === undefined ? [] : ConfigStore.cfg.pillModules
         onEdited: (v) => ConfigStore.set("pillModules", v)
       }

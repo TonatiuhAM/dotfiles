@@ -22,17 +22,10 @@ hl.config({
 		},
 		resize_on_border = false,
 		allow_tearing = false,
-		layout = "master",
+		-- layout: lo define modules/scrolling.lua
 	},
 
-	scrolling = {
-		fullscreen_on_one_column = true,
-		explicit_column_widths = "0.5, 1.0", -- 45% + 45% = 90% (deja un 10% de Peek en el borde)
-		focus_fit_method = 1,
-		follow_focus = true,
-		direction = "right",
-		wrap_focus = true,
-	},
+	-- scrolling: ver modules/scrolling.lua
 
 	dwindle = {
 		force_split = 2,
@@ -86,8 +79,18 @@ hl.config({
 		},
 	},
 
+	-- Evita pantalla negra (modeset) al entrar/salir de fullscreen en videos:
+	-- desde 0.57 Hyprland cambia a HDR / content-type "video" en fullscreen.
+	render = {
+		cm_auto_hdr = 0,
+		send_content_type = false,
+	},
+
 	cursor = {
 		no_hardware_cursors = true,
 		enable_hyprcursor = false,
 	},
 })
+
+-- Layout scrolling (al final para que tenga prioridad)
+require("modules/scrolling")

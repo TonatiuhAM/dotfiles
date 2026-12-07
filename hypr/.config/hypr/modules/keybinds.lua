@@ -12,7 +12,7 @@ hl.bind("F9", hl.dsp.exec_cmd("kill -USR2 $(pgrep handy)"))
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd('grim -g "$(slurp)" - | wl-copy'))
 hl.bind("SUPER + period", hl.dsp.exec_cmd("flatpak run it.mijorus.smile"))
 hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/Scripts/quick-note.sh"))
-hl.bind("SUPER + F", hl.dsp.exec_cmd("kitty -o font_size=11 yazi")) -- FALTA EDITOR NVIM?
+hl.bind("SUPER + F", hl.dsp.exec_cmd("kitty --class YaziFE -o font_size=14 yazi"))
 hl.bind("SUPER + comma", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/Scripts/config-picker.sh"))
 hl.bind("SUPER + ALT + P", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/Scripts/fzf-global.sh"))
 
@@ -38,6 +38,10 @@ hl.bind("SUPER + Z", function()
 	end
 end, { description = "Alterna ancho entre actual y máximo" })
 
+-- Scrolling: ancho anterior del ciclo y centrar columna activa
+hl.bind("SUPER + SHIFT + Z", hl.dsp.layout("colresize -conf"), { description = "Scrolling: ancho anterior" })
+hl.bind("SUPER + C", hl.dsp.layout("center"), { description = "Scrolling: centrar columna" })
+
 hl.bind("SUPER + ALT + Z", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
 
 -- Básicos
@@ -61,17 +65,77 @@ hl.bind("SUPER + M", hl.dsp.workspace.toggle_special("M"))
 hl.bind("SUPER+Left", hl.dsp.focus({ workspace = "-1" }))
 hl.bind("SUPER+Right", hl.dsp.focus({ workspace = "+1" }))
 
+-- ¿Ventana tileada en layout scrolling? (devuelve la ventana activa)
+local function scrolling_tiled()
+	local win = hl.get_active_window()
+	if hl.get_config("general.layout") == "scrolling" and win and not win.floating then
+		return win
+	end
+end
+
 -- Navegación de foco (h/j/k/l estilo Vim)
-hl.bind("SUPER + h", hl.dsp.focus({ direction = "l" }))
-hl.bind("SUPER + l", hl.dsp.focus({ direction = "r" }))
+-- h/l en scrolling usan el foco del layout, que respeta scrolling.wrap_focus
+-- (de la última columna salta a la primera y al revés).
+local function smart_focus(dir)
+	return function()
+		if scrolling_tiled() then
+			hl.dispatch(hl.dsp.layout("focus " .. dir))
+		else
+			hl.dispatch(hl.dsp.focus({ direction = dir }))
+		end
+	end
+end
+hl.bind("SUPER + h", smart_focus("l"), { description = "Foco izquierda (scrolling: con wrap)" })
+hl.bind("SUPER + l", smart_focus("r"), { description = "Foco derecha (scrolling: con wrap)" })
 hl.bind("SUPER + k", hl.dsp.focus({ direction = "u" }))
 hl.bind("SUPER + j", hl.dsp.focus({ direction = "d" }))
 
 -- Mover ventanas activas (SHIFT + h/j/k/l)
-hl.bind("SUPER + SHIFT + h", hl.dsp.window.move({ direction = "l" }))
-hl.bind("SUPER + SHIFT + l", hl.dsp.window.move({ direction = "r" }))
-hl.bind("SUPER + SHIFT + k", hl.dsp.window.move({ direction = "u" }))
-hl.bind("SUPER + SHIFT + j", hl.dsp.window.move({ direction = "d" }))
+-- En scrolling (ventanas tileadas):
+--   SUPER+SHIFT+H/L  intercambiar la columna con la vecina (sin apilar;
+--                    respeta scrolling.wrap_swapcol)
+--   SUPER+SHIFT+J    meter en el stack de la columna izquierda
+--   SUPER+SHIFT+K    sacar del stack a su propia columna
+-- Flotantes y otros layouts: el window.move de siempre.
+
+-- ¿La ventana comparte columna con otra? (misma x en el workspace)
+local function is_stacked(win)
+	for _, w in ipairs(hl.get_workspace_windows(win.workspace) or {}) do
+		if w.address ~= win.address and w.mapped and not w.floating and w.at.x == win.at.x then
+			return true
+		end
+	end
+	return false
+end
+
+local function smart_move(dir)
+	return function()
+		if scrolling_tiled() then
+			hl.dispatch(hl.dsp.layout("swapcol " .. dir))
+		else
+			hl.dispatch(hl.dsp.window.move({ direction = dir }))
+		end
+	end
+end
+hl.bind("SUPER + SHIFT + h", smart_move("l"), { description = "Mover ventana/columna a la izquierda" })
+hl.bind("SUPER + SHIFT + l", smart_move("r"), { description = "Mover ventana/columna a la derecha" })
+
+hl.bind("SUPER + SHIFT + j", function()
+	local win = scrolling_tiled()
+	if not win then
+		hl.dispatch(hl.dsp.window.move({ direction = "d" }))
+	elseif not is_stacked(win) then
+		hl.dispatch(hl.dsp.layout("consume_or_expel prev"))
+	end
+end, { description = "Scrolling: meter en stack izquierdo" })
+
+hl.bind("SUPER + SHIFT + k", function()
+	if scrolling_tiled() then
+		hl.dispatch(hl.dsp.layout("promote"))
+	else
+		hl.dispatch(hl.dsp.window.move({ direction = "u" }))
+	end
+end, { description = "Scrolling: sacar del stack" })
 
 -- Workspaces 1-10 con bucle Lua
 for i = 1, 10 do
@@ -99,12 +163,12 @@ end)
 -- Multimedia (locked = equivalente a bindel/bindl)
 hl.bind(
 	"XF86AudioRaiseVolume",
-	hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"),
+	hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 2%+"),
 	{ locked = true, repeating = true }
 )
 hl.bind(
 	"XF86AudioLowerVolume",
-	hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
+	hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"),
 	{ locked = true, repeating = true }
 )
 hl.bind(
@@ -146,10 +210,7 @@ local function zoom(offset)
 	hl.config({ cursor = { zoom_factor = current } })
 end
 
-hl.bind("SUPER + SHIFT+ Z", zoom)
-hl.bind("SUPER + ALT + MINUS", function()
+hl.bind("SUPER + CTRL + Z", zoom)
+hl.bind("SUPER + CTRL + MINUS", function()
 	zoom(0.5)
-end)
-hl.bind("SUPER + ALT + SHIFT + MINUS", function()
-	zoom(-0.5)
 end)

@@ -22,54 +22,6 @@ hl.window_rule({
 })
 
 hl.window_rule({
-	name = "wiremix-float",
-	match = { class = "wiremix" },
-	float = true,
-	center = true,
-	size = { 800, 500 },
-})
-
-hl.window_rule({
-	name = "nmtui-float",
-	match = { class = "nmtui" },
-	float = true,
-	center = true,
-	size = { 1000, 1000 },
-})
-
-hl.window_rule({
-	name = "bluetui-float",
-	match = { class = "bluetui" },
-	float = true,
-	center = true,
-	size = { 800, 500 },
-})
-
-hl.window_rule({
-	name = "style-picker",
-	match = { class = "style-picker" },
-	float = true,
-	center = true,
-	size = { 1200, 700 },
-})
-
-hl.window_rule({
-	name = "btop",
-	match = { class = "btop" },
-	float = true,
-	center = true,
-	size = { 1200, 800 },
-})
-
-hl.window_rule({
-	name = "dev-workspace-picker",
-	match = { class = "dev-workspace-picker" },
-	float = true,
-	center = true,
-	size = { 700, 450 },
-})
-
-hl.window_rule({
 	name = "emojis",
 	match = { initial_title = "Smile" },
 	float = true,
@@ -87,13 +39,30 @@ hl.window_rule({
 
 hl.window_rule({
 	name = "LocalSend",
-	match = { class = "localsend" },
+	match = { initial_title = "LocalSend" },
 	float = true,
-	size = { 500, 800 },
+	size = { 700, 900 },
 	move = {
-		1300,
-		150,
+		2600,
+		250,
 	},
+})
+
+hl.window_rule({
+	name = "Yazi File Explorer",
+	match = { class = "^YaziFE$" },
+	float = true,
+	size = { 1500, 1000 },
+	center = true,
+})
+
+
+hl.window_rule({
+	name = "Thunar File Manager",
+	match = { class = "thunar" },
+	float = true,
+	size = { 1200, 800 },
+	center = true,
 })
 
 hl.window_rule({

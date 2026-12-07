@@ -111,6 +111,11 @@ PanelWindow {
         if (m.todayEvent !== "") s += " • " + m.todayEvent
         return s
       }
+      case "dongleBattery": {
+        const m = box.dongleBatteryModule
+        if (!m) return "No dongle devices"
+        return m.devices.length >= 0 ? m.tooltipText() : ""   // read devices for the binding
+      }
       case "vpn": {
         const m = box.vpnModule   // force-read
         if (!m || !m.connected) return "VPN off"

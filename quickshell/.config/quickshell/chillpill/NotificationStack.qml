@@ -133,6 +133,13 @@ Item {
         width: ListView.view.width
         height: contentColumn.implicitHeight + 7
 
+        // declared first so it sits below the dismiss button, which keeps its own click
+        MouseArea {
+          anchors.fill: parent
+          cursorShape: Qt.PointingHandCursor
+          onClicked: notificationModule.activate(modelData._id)
+        }
+
         Text {
           id: bellIcon
           text: String.fromCodePoint(0xf0f3)

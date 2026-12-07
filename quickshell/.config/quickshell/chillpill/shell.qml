@@ -276,6 +276,7 @@ ShellRoot {
       property var bluetoothModule: null
       property var clockModule: clock
       property var vpnModule: null
+      property var dongleBatteryModule: null
 
       property bool tooltipVisible: false
       property string tooltipModule: ""
@@ -608,6 +609,13 @@ ShellRoot {
           // (theme cards handle their own click and apply + close)
           if (box.themePicker) {
             box.themePicker = false
+            return
+          }
+
+          // left click on a notification showing in the pill opens it
+          if (mouse.button === Qt.LeftButton
+              && box.notifTakesPill && !notifFullscreenMode && box.activeOsd === "") {
+            notificationModule.activate(notificationModule.current)
             return
           }
 

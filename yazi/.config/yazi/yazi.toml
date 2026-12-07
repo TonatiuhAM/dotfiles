@@ -5,7 +5,7 @@ show_hidden = true
 
 [opener]
 open_pdf = [
-  { run = "papers %s", orphan = true, for = "unix"},
+  { run = "pdfcraft %s", orphan = true, for = "unix"},
 ]
 open_image = [
   { run = "loupe %s", orphan = true, for = "unix" },
@@ -13,10 +13,6 @@ open_image = [
 
 office = [
   { run = "onlyoffice-desktopeditors %s", orphan = true},
-]
-
-packet = [
-  { run = "packettracer $s", oprhan = true},
 ]
 
 [open]
@@ -30,5 +26,4 @@ prepend_rules = [
   { url = "*.xls",  use = "office" },
   { url = "*.pptx", use = "office" },
   { url = "*.ppt",  use = "office" },
-  { url = "*.pkt",  use = "packet" },
 ]

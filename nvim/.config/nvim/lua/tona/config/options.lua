@@ -23,7 +23,7 @@ vim.o.number = true -- número híbrido: la línea del cursor muestra su número
 vim.o.relativenumber = true
 vim.o.cursorline = true
 vim.o.wrap = false
-vim.o.scrolloff = 10
+vim.o.scrolloff = 10 -- no subir a 999: rompe el centrado al final del archivo (ver StayCentered en autocmds.lua)
 vim.o.sidescrolloff = 8
 vim.o.signcolumn = 'yes' -- siempre visible: el texto no salta con marcas de git/diagnostics
 vim.o.cmdheight = 0 -- máximo espacio vertical (los mensajes van por ui2, al final de este archivo)
@@ -42,7 +42,9 @@ vim.o.ignorecase = true -- sin distinguir mayúsculas…
 vim.o.smartcase = true -- …hasta que escribes una
 vim.opt.path:append '**' -- :find busca en subcarpetas
 vim.opt.wildmenu = true
-vim.o.wildmode = 'longest:full,full'
+-- 'wildmode' NO se fija aquí: mini.cmdline autocompleta en cada tecla y, si no está
+-- definido, pone 'noselect,full'. Con 'longest' insertaba el texto común solo y
+-- volvía a rellenarlo al borrar con Backspace.
 vim.opt.wildignore:append { '*/node_modules/*', '*.o', '*.obj', '*.pyc', '*.class', '*.jar' }
 vim.o.swapfile = false
 vim.o.writebackup = false
@@ -57,9 +59,6 @@ vim.o.mouse = 'a'
 vim.o.showmode = false -- ya vive en la statusline
 
 vim.o.breakindent = true
-
-vim.g.loaded_netrw = 1
-vim.g.loaded_netrwPLugin = 1
 
 vim.o.list = true
 vim.opt.listchars = { tab = '» ', trail = '·', nbsp = '␣' }
@@ -103,12 +102,16 @@ require('vim._core.ui2').enable {
       completion = 'cmd',
       wildlist = 'cmd',
       confirm = 'cmd',
-      -- Salida larga: errores, listados, verbose, shell y progreso van al pager.
-      emsg = 'pager',
-      echoerr = 'pager',
-      lua_error = 'pager',
-      rpc_error = 'pager',
-      list_cmd = 'pager',
+      -- Errores: al popup de la esquina. En el pager robaban el foco al editar.
+      -- Para releer uno largo: `:messages`.
+      emsg = 'msg',
+      echoerr = 'msg',
+      lua_error = 'msg',
+      rpc_error = 'msg',
+      -- Salida larga de comandos que escribo: verbose, shell y progreso van al pager.
+      -- list_cmd NO va al pager: Neovim también usa ese kind para "N fewer/more lines"
+      -- (al borrar/pegar varias líneas) y el pager robaría el foco. Un `:ls` escrito
+      -- sigue saliendo en la línea de comandos por typed_cmd.
       verbose = 'pager',
       shell_cmd = 'pager',
       shell_out = 'pager',

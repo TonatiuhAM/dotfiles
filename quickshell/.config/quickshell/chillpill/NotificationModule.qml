@@ -26,7 +26,24 @@ Item {
     command: ["pw-play", Quickshell.shellDir + "/share/notification.wav"]
   }
 
-  function trigger(): void {
+  // Apps that already play their own notification sound; ours would overlap with it.
+  // Web apps (Vivaldi/Chromium PWAs) report the browser as appName, but the body carries
+  // the site origin ("web.whatsapp.com"), and some builds expose the PWA's app id.
+  readonly property var silentApps: [
+    "whatsapp", "zapzap", "wasistlos", "whatsie",
+    "hnpfjngllnobngcgfapefoaidbinmjnm" // WhatsApp Web PWA id in Vivaldi
+  ]
+
+  function playsOwnSound(notif): bool {
+    const id = [notif.appName, notif.desktopEntry, notif.appIcon, notif.image]
+      .join(" ").toLowerCase()
+    if (silentApps.some(app => id.includes(app))) return true
+    // Only the origin, so a message that merely mentions "WhatsApp" still plays a sound
+    return (notif.body || "").toLowerCase().includes("web.whatsapp.com")
+  }
+
+  function trigger(notif): void {
+    if (notif && playsOwnSound(notif)) return
     notifySound.running = true // no-op while a sound is already playing
   }
 
@@ -65,6 +82,7 @@ Item {
       if (avoidDuplicateNotifications) {
         const dup = findDuplicate(notif)
         if (dup) {
+          dup.notif = notif // keep the newest one so its actions are still alive
           dup.count += 1
           dup.summary = dup.baseSummary + " (" + dup.count + ")"
           dup.receivedTime = new Date()
@@ -77,7 +95,7 @@ Item {
           notificationsChanged()
           if (!dndEnabled) {
             queue.push(dup)
-            trigger()
+            trigger(dup)
             if (!current) advance()
           }
           console.log("Duplicate notification incremented:", dup.summary)
@@ -95,7 +113,7 @@ Item {
     notificationsChanged()
     if (dndEnabled) return
     queue.push(entry)
-    trigger()
+    trigger(entry)
     if (!current) advance()
   }
 
@@ -124,6 +142,34 @@ Item {
     if (qidx !== -1) queue.splice(qidx, 1)
     syncReversed()
     notificationsChanged()
+  }
+
+  // Click on a notification: run its "default" action (or the first one the app offered).
+  // Without actions, fall back to launching/focusing the sending app via its desktop entry.
+  function activate(target): void {
+    const idx = findEntry(target)
+    const entry = idx !== -1 ? notifications[idx] : target
+    if (!entry) return
+
+    const n = entry.notif // null if the app already closed the notification
+    let action = null
+    if (n && n.actions) {
+      for (let i = 0; i < n.actions.length; i++) {
+        const a = n.actions[i]
+        if (a.identifier === "default") { action = a; break }
+        if (!action) action = a
+      }
+    }
+
+    if (action) {
+      action.invoke()
+    } else {
+      const de = DesktopEntries.heuristicLookup(entry.desktopEntry || entry.appName || "")
+      if (de) de.execute()
+    }
+
+    if (current === entry) { hideTimer.stop(); advance() }
+    dismiss(entry)
   }
 
   function clearAll(): void {

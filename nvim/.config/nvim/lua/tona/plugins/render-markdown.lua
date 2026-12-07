@@ -16,7 +16,7 @@ require("render-markdown").setup({
     position = "inline",
     signs = { "󰫎 " },
     width = "full",
-    left_margin = 0,
+    left_margin = { 0, 1, 2, 3, 4, 5 },
     left_pad = 0,
     right_pad = 0,
     min_width = 0,

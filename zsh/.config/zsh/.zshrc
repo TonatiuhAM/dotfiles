@@ -28,21 +28,22 @@ setopt AUTOCD
 setopt NOBEEP
 setopt NUMERIC_GLOB_SORT
 
-# Asegurar que Alt + . inserte el último argumento
-bindkey '\e.' insert-last-word
-bindkey '^[.' insert-last-word
-
 # =======================================================================================
 # 4. Oh My Zsh, Tema y Plugins
 # =======================================================================================
 export ZSH="${ZSH:-$HOME/.local/share/oh-my-zsh}"
 ZSH_THEME="powerlevel10k/powerlevel10k"
 
+# Modo de edición de la línea de comandos:
+#   0 = readline/emacs (Ctrl+A, Alt+B...), igual que bash en cualquier servidor (práctica RHCSA)
+#   1 = vi, con el plugin zsh-vi-mode
+ZSH_VI_MODE=0
+
 # Orden óptimo: complementos base primero, vi-mode penúltimo y el resaltador estrictamente al final
 plugins=(
     git
     zsh-autosuggestions
-    zsh-vi-mode
+    $( (( ZSH_VI_MODE )) && echo zsh-vi-mode )
     fast-syntax-highlighting
 )
 
@@ -61,7 +62,24 @@ eval "$(zoxide init zsh)"
 [ -s "$BUN_INSTALL/_bun" ] && source "$BUN_INSTALL/_bun"
 
 # Desactiva el fondo resaltado para directorios world-writable (ow) y sticky world-writable (tw)
-export LS_COLORS="$(dircolors -p | grep -v -E '^OW|^TW' | dircolors - | sed -e 's/LS_COLORS=//' -e 's/;$//')"
+eval "$(dircolors -p | grep -v -E '^OW|^TW' | dircolors -b -)"
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+
+
+# --- DEBUG TEMPORAL (Tab lento): registra completados >250ms en ~/.cache/zsh-tab-lento.log ---
+# Para quitarlo: borra este bloque (hasta "FIN DEBUG").
+zmodload zsh/datetime
+typeset -gF _tabdbg_t0
+function _tabdbg_start() {
+    (( ${comppostfuncs[(I)_tabdbg_end]} )) || { _tabdbg_t0=$EPOCHREALTIME; comppostfuncs+=(_tabdbg_end) }
+    return 1
+}
+function _tabdbg_end() {
+    local -i ms=$(( (EPOCHREALTIME - _tabdbg_t0) * 1000 ))
+    (( ms > 250 )) && print -r -- "$(strftime '%F %T' $EPOCHSECONDS) ${ms}ms pwd=$PWD buf=${(q)BUFFER}" >> "${XDG_CACHE_HOME:-$HOME/.cache}/zsh-tab-lento.log"
+}
+zstyle ':completion:*' completer _tabdbg_start _complete _ignored
+# --- FIN DEBUG ---
 
 # =======================================================================================
 # 6. Funciones y Hooks de ZLE
@@ -73,12 +91,6 @@ function y() {
     [ "$cwd" != "$PWD" ] && [ -d "$cwd" ] && builtin cd -- "$cwd"
     rm -f -- "$tmp"
 }
-
-function _yazi_zle() {
-    y
-    zle reset-prompt
-}
-zle -N _yazi_zle
 
 autoload -Uz edit-command-line
 zle -N edit-command-line
@@ -155,14 +167,53 @@ zle -N _fzf_file_widget
 
 # zsh-vi-mode resetea los keybindings después de inicializarse; este hook preserva los atajos
 function zvm_after_init() {
-    bindkey '^f' _yazi_zle
-    bindkey '^e' edit-command-line
+    # Atajos de readline (emacs) en modo inserción. zsh-vi-mode deja el keymap viins, que
+    # no trae los atajos con Alt: sin esto, Alt+b/f/d se leían como Esc + tecla y saltaban
+    # al modo normal de vi, haciendo otra cosa.
+    bindkey -M viins '^a' beginning-of-line
+    bindkey -M viins '^e' end-of-line
+    bindkey -M viins '^b' backward-char
+    bindkey -M viins '^f' forward-char
+    bindkey -M viins '^d' delete-char-or-list
+    bindkey -M viins '^h' backward-delete-char
+    bindkey -M viins '^?' backward-delete-char
+    bindkey -M viins '^k' kill-line
+    bindkey -M viins '^u' backward-kill-line
+    bindkey -M viins '^w' backward-kill-word
+    bindkey -M viins '^y' yank
+    bindkey -M viins '^_' undo
+    bindkey -M viins '\eb' backward-word
+    bindkey -M viins '\ef' forward-word
+    bindkey -M viins '\ed' kill-word
+    bindkey -M viins '\e^?' backward-kill-word
+    bindkey -M viins '\eu' up-case-word
+    bindkey -M viins '\el' down-case-word
+    bindkey -M viins '\ec' capitalize-word
+    bindkey -M viins '\et' transpose-words
+    bindkey -M viins '\ey' yank-pop
+    bindkey -M viins '\e<' beginning-of-buffer-or-history
+    bindkey -M viins '\e>' end-of-buffer-or-history
+    bindkey -M viins '\e.' insert-last-word
+
+    # Ctrl+X Ctrl+E: editar la línea en $EDITOR (mismo atajo que en bash/readline)
+    bindkey -M viins '^x^e' edit-command-line
     bindkey -M vicmd '^e' edit-command-line
     bindkey '^g' _fzf_command_widget
     bindkey -M vicmd '^g' _fzf_command_widget
     bindkey '^t' _fzf_file_widget
     bindkey -M vicmd '^t' _fzf_file_widget
 }
+
+# Modo readline: el keymap emacs de zsh ya trae casi todos los atajos de bash. Hay que
+# forzarlo con "bindkey -e" porque zsh elige vi solo cuando $EDITOR contiene "vi" (nvim).
+if (( ! ZSH_VI_MODE )); then
+    bindkey -e
+    bindkey '^u' backward-kill-line        # como bash: borra del cursor al inicio (zsh borraba toda la línea)
+    bindkey '^x^e' edit-command-line       # como bash: editar la línea en $EDITOR
+    bindkey '\el' down-case-word           # como bash: Oh My Zsh lo usaba para ejecutar "ls"
+    bindkey '^g' _fzf_command_widget
+    bindkey '^t' _fzf_file_widget
+fi
 
 # =======================================================================================
 # 7. Alias
@@ -182,6 +233,14 @@ alias claudeop='touch ~/.config/claude/notify-on && claude --dangerously-skip-pe
 
 # Recarga rápida de shell
 alias zshsource='exec zsh'
+
+# Desactiva el handler de PackageKit (/etc/profile.d/PackageKit.sh): despierta
+# packagekitd por D-Bus y su arranque en frío tarda 3-10 s en cada typo.
+# Para buscar qué paquete da un comando: dnf provides <comando>
+command_not_found_handler() {
+    print -u2 "zsh: command not found: $1"
+    return 127
+}
 
 # =======================================================================================
 # 8. Comando de bienvenida interactivo (siempre al puro final)

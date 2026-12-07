@@ -31,12 +31,23 @@ vim.keymap.set('i', 'jk', '<Esc>', { noremap = true, silent = true, desc = 'Exit
 vim.keymap.set('x', '<Tab>', '>gv', { desc = 'Indent selection right' })
 vim.keymap.set('x', '<S-Tab>', '<gv', { desc = 'Indent selection left' })
 
-vim.keymap.set('n', '<A-j>', '<cmd>m .+1<cr>==', { desc = 'Mover línea abajo' })
-vim.keymap.set('n', '<A-k>', '<cmd>m .-2<cr>==', { desc = 'Mover línea arriba' })
-vim.keymap.set('i', '<A-j>', '<esc><cmd>m .+1<cr>==gi', { desc = 'Mover línea abajo' })
-vim.keymap.set('i', '<A-k>', '<esc><cmd>m .-2<cr>==gi', { desc = 'Mover línea arriba' })
-vim.keymap.set('v', '<A-j>', ":m '>+1<CR>gv=gv", { desc = 'Mover selección abajo' })
-vim.keymap.set('v', '<A-k>', ":m '<-2<CR>gv=gv", { desc = 'Mover selección arriba' })
+vim.keymap.set('n', '<A-j>', '<cmd>silent! m .+1<cr>==', { desc = 'Mover línea abajo' })
+vim.keymap.set('n', '<A-k>', '<cmd>silent! m .-2<cr>==', { desc = 'Mover línea arriba' })
+vim.keymap.set('i', '<A-j>', '<esc><cmd>silent! m .+1<cr>==gi', { desc = 'Mover línea abajo' })
+vim.keymap.set('i', '<A-k>', '<esc><cmd>silent! m .-2<cr>==gi', { desc = 'Mover línea arriba' })
+-- Mover la selección sin pasar por `:` (con ui2 + tiny-cmdline, el cmdline
+-- parpadea al mantener la tecla) y sin mensajes que abran el pager.
+local function move_selection(dir)
+  local s, e = vim.fn.line('v'), vim.fn.line('.')
+  if s > e then s, e = e, s end
+  if (dir > 0 and e >= vim.fn.line('$')) or (dir < 0 and s <= 1) then return end
+  vim.cmd('normal! \27') -- sale de visual y fija las marcas '< y '>
+  vim.cmd(('silent %d,%dmove %d'):format(s, e, dir > 0 and e + 1 or s - 2))
+  vim.cmd('silent normal! gv=')
+  vim.cmd('normal! gv')
+end
+vim.keymap.set('x', '<A-j>', function() move_selection(1) end, { desc = 'Mover selección abajo' })
+vim.keymap.set('x', '<A-k>', function() move_selection(-1) end, { desc = 'Mover selección arriba' })
 
 vim.keymap.set('n', '<C-n>', function() MiniNotify.show_history() end, { desc = '[N]otification [H]istory' })
 
@@ -293,8 +304,23 @@ vim.keymap.set('n', '<F9>', function() require('dap').toggle_breakpoint() end, {
 vim.keymap.set('n', '<leader>B', function() require('dap').set_breakpoint(vim.fn.input 'Breakpoint condition: ') end, { desc = 'Debug: Set Breakpoint' })
 vim.keymap.set('n', '<F7>', function() require('dapui').toggle() end, { desc = 'Debug: See last session result.' }) -- ve el output tras una excepción no manejada
 
--- ── Archivos (oil) ─────────────────────────────────────────
-vim.keymap.set('n', '<leader>e', ":Oil --float<CR>", { desc = 'File [E]xplorer (Oil)' })
+-- ── Archivos (netrw) ───────────────────────────────────────
+-- Abre netrw a la izquierda en el directorio del archivo actual (o el cwd); si ya está abierto, lo cierra.
+vim.keymap.set('n', '<leader>e', function()
+  local lex = vim.t.netrw_lexbufnr
+  if lex and vim.fn.bufwinnr(lex) > 0 then return vim.cmd 'Lexplore' end
+  local file = vim.api.nvim_buf_get_name(0)
+  local dir = (vim.bo.buftype == '' and file ~= '') and vim.fn.fnamemodify(file, ':p:h') or vim.fn.getcwd()
+  local last = vim.fn.bufnr '$'
+  vim.cmd('Lexplore ' .. vim.fn.fnameescape(dir))
+  -- :Lexplore crea un buffer vacío para su ventana y netrw lo cambia por el árbol;
+  -- ese [No Name] queda oculto y listado, así que se borra.
+  for buf = last + 1, vim.fn.bufnr '$' do
+    if vim.fn.bufexists(buf) == 1 and vim.api.nvim_buf_get_name(buf) == '' and vim.fn.bufwinnr(buf) == -1 then
+      vim.api.nvim_buf_delete(buf, { force = false })
+    end
+  end
+end, { desc = 'File [E]xplorer (netrw, toggle)' })
 
 -- ── Formato (conform) ──────────────────────────────────────
 vim.keymap.set({ 'n', 'v' }, '<leader>F', function() require('conform').format { async = true } end, { desc = '[F]ormat buffer' })

@@ -87,6 +87,7 @@ Row {
             case "audioOutput": item.panelToggleRequested.connect(box.toggleAudioOutputPanel); break
             case "clock":     box.clockModule = item; break
             case "vpn":       box.vpnModule = item; break
+            case "dongleBattery": box.dongleBatteryModule = item; break
           }
         }
       }

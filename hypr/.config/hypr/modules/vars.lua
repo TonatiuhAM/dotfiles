@@ -2,7 +2,7 @@
 
 local M = {}
 
-M.terminal = "kitty"
+M.terminal = "kitty --single-instance"
 M.fileManager = "thunar /home/tona/downloads/"
 
 -- ChillPill (barra en ~/.config/quickshell/chillpill); run = lanzarla, ipc = prefijo para llamar a sus estados

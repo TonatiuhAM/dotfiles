@@ -130,3 +130,37 @@ vim.api.nvim_create_autocmd('BufReadPre', {
     })
   end,
 })
+
+-- Cursor siempre centrado (como un `zz` automático), también al final del archivo
+-- y en cualquier modo. Al inicio del archivo `zz` no puede subir de la línea 1,
+-- así que ahí la vista se queda arriba.
+-- Ojo: no usar `scrolloff = 999` para esto; con ese valor cualquier `winrestview()`
+-- (matchparen, plugins) regresa la vista al fondo cuando se está al final.
+local function stay_centered(buf)
+  if not vim.api.nvim_buf_is_valid(buf) or vim.api.nvim_get_current_buf() ~= buf then return end
+  if vim.bo[buf].buftype ~= '' then return end
+  if vim.api.nvim_win_get_config(0).relative ~= '' then return end
+  local center = math.floor((vim.api.nvim_win_get_height(0) + 1) / 2)
+  if vim.fn.winline() == center then return end
+  -- Sin `normal! zz`: en modo insert eso cuenta como salir de insert y borra el
+  -- espacio que dejan plugins como markdown-plus ("- " → "-"). Se calcula la
+  -- línea de arriba a mano subiendo desde el cursor (respeta wrap y folds).
+  local lnum = vim.fn.line '.'
+  local rows = vim.fn.winline() - (vim.fn.screenpos(0, lnum, 1).row - vim.fn.win_screenpos(0)[1] + 1)
+  local top = lnum
+  while top > 1 do
+    local prev = vim.fn.foldclosed(top - 1)
+    if prev == -1 then prev = top - 1 end
+    local h = vim.api.nvim_win_text_height(0, { start_row = prev - 1, end_row = top - 2 }).all
+    if rows + h > center - 1 then break end
+    rows = rows + h
+    top = prev
+  end
+  if top ~= vim.fn.line 'w0' then vim.fn.winrestview { topline = top } end
+end
+
+vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI', 'InsertEnter', 'WinResized', 'BufWinEnter' }, {
+  group = vim.api.nvim_create_augroup('StayCentered', { clear = true }),
+  -- schedule: corre después de que el comando/plugin termina de mover la vista
+  callback = function(args) vim.schedule(function() stay_centered(args.buf) end) end,
+})
