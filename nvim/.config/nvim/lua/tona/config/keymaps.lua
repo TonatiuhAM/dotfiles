@@ -112,8 +112,8 @@ map_picker('//', '<leader>fb', function() Snacks.picker.buffers() end, '[F]ind [
 map_picker(';d', '<leader>fd', function() Snacks.picker.diagnostics() end, '[F]ind [D]iagnostics')
 map_picker(';n', '<leader>fn', function() MiniNotify.show_history() end, '[F]ind [N]otification history')
 
--- Notas por tag: lista los #tags de ~/documents/notas y luego grep de las notas con el elegido.
-local notes_dir = vim.fn.expand '~/documents/notas/'
+-- Notas por tag: lista los #tags de ~/Documents/notas y luego grep de las notas con el elegido.
+local notes_dir = vim.fn.expand '~/Documents/notas/'
 
 local function pick_notes_by_tag()
   local output = vim.fn.systemlist {
