@@ -16,6 +16,9 @@ while kill -0 "$pid" 2>/dev/null; do
   sleep 0.2
   now=$(wl-paste --no-newline 2>/dev/null)
   if [ "$now" != "$before" ]; then
+    # En Wayland el portapapeles lo sirve quien copió: wl-copy toma el relevo
+    # antes de cerrar plasma-emojier para que el emoji no se pierda.
+    printf '%s' "$now" | wl-copy
     kill "$pid" 2>/dev/null
     sleep 0.2 # que el foco regrese a la ventana anterior
     echo "key ctrl+v" | dotool
