@@ -58,8 +58,8 @@ hl.window_rule({
 
 
 hl.window_rule({
-	name = "Thunar File Manager",
-	match = { class = "thunar" },
+	name = "Dolphin File Manager",
+	match = { class = "org.kde.dolphin" },
 	float = true,
 	size = { 1200, 800 },
 	center = true,

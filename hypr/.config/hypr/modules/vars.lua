@@ -3,7 +3,7 @@
 local M = {}
 
 M.terminal = "kitty --single-instance"
-M.fileManager = "thunar /home/tona/downloads/"
+M.fileManager = "dolphin /home/tona/downloads/"
 
 -- ChillPill (barra en ~/.config/quickshell/chillpill); run = lanzarla, ipc = prefijo para llamar a sus estados
 -- QML_IMPORT_PATH apunta al plugin compilado (wifi/bluetooth), se genera con chillpill/build-backend.sh
