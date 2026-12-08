@@ -23,7 +23,7 @@ hl.window_rule({
 
 hl.window_rule({
 	name = "emojis",
-	match = { initial_title = "Smile" },
+	match = { class = "org.kde.plasma.emojier" },
 	float = true,
 	size = { 500, 500 },
 	center = true,
