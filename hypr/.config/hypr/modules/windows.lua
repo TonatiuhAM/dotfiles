@@ -71,8 +71,3 @@ hl.window_rule({
 	workspace = "special:M",
 })
 
-hl.window_rule({
-	name = "Spotify a Workspace M",
-	match = { initial_title = "Spotify"},
-	workspace = "special:M",
-})
