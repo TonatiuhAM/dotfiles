@@ -84,6 +84,7 @@ require('mason-lspconfig').setup {
 local ensure_installed = vim.tbl_keys(servers or {})
 vim.list_extend(ensure_installed, {
   'stylua', -- formateador de Lua usado por conform.nvim (`<leader>F`), no es un servidor LSP
+  'markdownlint', -- linter de Markdown usado por nvim-lint (lua/tona/plugins/nvim-lint.lua)
 })
 require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
