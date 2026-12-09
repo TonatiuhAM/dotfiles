@@ -71,3 +71,8 @@ hl.window_rule({
 	workspace = "special:M",
 })
 
+hl.window_rule({
+	name = " Mochu a Workspace M",
+	match = { class = "mochy"},
+	workspace = "special:M",
+})
