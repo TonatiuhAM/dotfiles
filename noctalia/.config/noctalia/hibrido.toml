@@ -7,7 +7,7 @@
 enabled = false
 
 # Volumen, brillo y canción los muestra ChillPill (OsdDrop.qml, MediaPopup.qml).
-# Lo demás sigue aquí hasta migrarlo; "privacy" es el aviso de micrófono en uso (Handy)
+# Lo demás sigue aquí hasta migrarlo
 [osd]
 enabled = true
 
@@ -16,6 +16,9 @@ volume = false
 volume_output = false
 brightness = false
 media = false
+# Handy pega el texto con un teclado virtual (wtype) y Noctalia lo toma como un cambio
+# de distribución. Solo uso una, así que el aviso no hace falta
+keyboard_layout = false
 
 # Bloquea hyprlock (hypridle.conf); dos lockers no pueden convivir
 [lockscreen]
@@ -29,3 +32,8 @@ control_center_position = "top_center"
 wallpaper_placement = "floating"
 wallpaper_position = "top_center"
 session_placement = "floating"
+
+# El micrófono en uso lo avisa ChillPill (MicDrop.qml): aquí se ignoran todas las apps.
+# Cámara y pantalla compartida siguen en Noctalia
+[shell.privacy]
+mic_filter_regex = ".*"
