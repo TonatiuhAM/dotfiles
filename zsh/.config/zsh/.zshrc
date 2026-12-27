@@ -81,6 +81,41 @@ function _tabdbg_end() {
 zstyle ':completion:*' completer _tabdbg_start _complete _ignored
 # --- FIN DEBUG ---
 
+# --- Tab rápido para dnf ---
+# El _dnf5 de Fedora corre dnf5 en cada Tab y mete todo en un menú: con la palabra vacía son
+# ~164k entradas y zsh se traba ~40 s sin responder a Ctrl+C. En los subcomandos que listan
+# paquetes de los repos, esto usa una lista de nombres en caché (se renueva cada 24 h) y pide
+# al menos 2 letras. Los demás subcomandos (remove, upgrade, opciones...) usan el _dnf5 normal.
+function _dnf5_rapido() {
+    local -a args=(${words[2,CURRENT-1]:#-*})
+    case $args[1] in
+        (install|in|reinstall|info|download|repoquery|rq|provides|list|ls|search) ;;
+        (*) _dnf5 "$@"; return ;;
+    esac
+    [[ $PREFIX == -* ]] && { _dnf5 "$@"; return }
+
+    # Rutas: completa .rpm locales y carpetas (p. ej. ./archivo.rpm o Downloads/...)
+    _files -g '*.rpm(-.)'
+    [[ $PREFIX == (*/*|.*|\~*) ]] && return
+
+    if (( $#PREFIX < 2 )); then
+        _message 'paquete: escribe al menos 2 letras'
+        return
+    fi
+
+    local cache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/dnf-paquetes
+    local -a viejo=($cache(N.mh+24))
+    if [[ ! -s $cache ]] || (( $#viejo )); then
+        mkdir -p ${cache:h}
+        dnf5 --complete=2 dnf install "" 2>/dev/null | awk '$1 !~ /:/ {print $1}' | sort -u >| $cache.tmp &&
+            mv -f $cache.tmp $cache
+    fi
+    local -a pkgs=(${(f)"$(awk -v p="$PREFIX" 'index($0, p) == 1' $cache)"})
+    (( $#pkgs )) && compadd -X '%Bpaquetes%b' -- $pkgs
+}
+compdef _dnf5_rapido dnf dnf5
+# --- FIN Tab rápido para dnf ---
+
 # =======================================================================================
 # 6. Funciones y Hooks de ZLE
 # =======================================================================================
