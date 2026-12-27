@@ -33,12 +33,12 @@ Item {
 
   // footer tip: one random line per open, rotating while it stays up
   readonly property var tips: [
-    "right-click or Del to forget a paired device",
-    "left-click a device to connect, right-click to forget",
-    "the switch up top powers bluetooth off entirely",
-    "hit the refresh icon to rescan for nearby gadgets",
-    "pairing requests pop up as a prompt right here",
-    "connected devices stay pinned at the top of the list"
+    "clic derecho o Supr para olvidar un dispositivo",
+    "clic para conectar, clic derecho para olvidar",
+    "el interruptor de arriba apaga el Bluetooth por completo",
+    "el icono de actualizar busca dispositivos cercanos",
+    "si otro dispositivo quiere emparejarse, te aviso aquí",
+    "los conectados se quedan arriba en la lista"
   ]
   property int tipIndex: Math.floor(Math.random() * tips.length)
 
@@ -101,8 +101,18 @@ Item {
     revealRow(list.itemAtIndex(i))
   }
 
+  // a request can open this panel while the user is typing somewhere else: ignore
+  // Enter for a moment so it never accepts a pairing nobody read
+  property bool pairingKeysReady: false
+  Timer { id: pairingGrace; interval: 1500; onTriggered: btPanel.pairingKeysReady = true }
+  onPairingChanged: {
+    pairingKeysReady = false
+    if (pairing) pairingGrace.restart()
+    else pairingGrace.stop()
+  }
+
   function activateSelected() {
-    if (pairing) { submitPairing(); return }
+    if (pairing) { if (pairingKeysReady) submitPairing(); return }
     if (list.currentIndex < 0) return
     const row = list.itemAtIndex(list.currentIndex)
     if (!row) return
@@ -135,7 +145,7 @@ Item {
   }
 
   function focusPairing() {
-    if (BluetoothPairingAgent.requestRequiresInput) secretField.forceActiveFocus()
+    if (pairing && BluetoothPairingAgent.requestRequiresInput) secretField.forceActiveFocus()
     else btPanel.forceActiveFocus()
   }
 
@@ -144,7 +154,7 @@ Item {
     listLive = true
     // the Loader is asynchronous, so this can run before the panel is in a
     // window: a focus request now would be dropped
-    Qt.callLater(() => btPanel.forceActiveFocus())
+    Qt.callLater(btPanel.focusPairing)
     if (list.currentIndex < 0) list.currentIndex = 0
     if (BluetoothController.enabled) BluetoothController.refreshDevices(true)
   }
@@ -160,13 +170,16 @@ Item {
   }
 
   // a Loader can build this already-open, and then shown never "changes"
-  Component.onCompleted: if (shown) openPanel()
+  Component.onCompleted: {
+    if (pairing) pairingGrace.restart()
+    if (shown) openPanel()
+  }
 
   // overlay up -> field takes focus, overlay gone -> panel takes it back
   Connections {
     target: BluetoothPairingAgent
     ignoreUnknownSignals: true
-    function onRequestActiveChanged() {
+    function onRequestChanged() {
       if (!btPanel.shown) return
       if (BluetoothPairingAgent.requestActive) Qt.callLater(btPanel.focusPairing)
       else btPanel.forceActiveFocus()
@@ -367,7 +380,7 @@ Item {
 
       Text {
         width: parent.width
-        text: (dr.connected ? "connected" : dr.paired ? "paired" : "not paired")
+        text: (dr.connected ? "conectado" : dr.paired ? "emparejado" : "sin emparejar")
               + (dr.battery >= 0 ? " \u00b7 " + Math.round(dr.battery) + "%" : "")
         color: dr.connected ? dr.accent : Theme.fg4
         elide: Text.ElideRight
@@ -510,7 +523,7 @@ Item {
             width: parent.width
             text: btPanel.linked
                   ? btPanel.connectedName + (btPanel.connectedCount > 1 ? "  +" + (btPanel.connectedCount - 1) : "")
-                  : BluetoothController.enabled ? "no device connected" : "Bluetooth is off"
+                  : BluetoothController.enabled ? "Ningún dispositivo conectado" : "Bluetooth apagado"
             color: Theme.fg
             elide: Text.ElideRight
             font { family: Theme.fontFamily; pixelSize: 12 }
@@ -518,12 +531,12 @@ Item {
 
           Text {
             width: parent.width
-            text: BluetoothController.busy ? "working\u2026"
-                : btPanel.linked ? "connected"
-                : !BluetoothController.enabled ? "click the toggle to turn on"
-                : BluetoothController.scanning ? "looking around\u2026"
-                : BluetoothController.adapterName.length > 0 ? "visible as \u201c" + BluetoothController.adapterName + "\u201d"
-                : "pick a device below"
+            text: BluetoothController.busy ? "un momento\u2026"
+                : btPanel.linked ? "conectado"
+                : !BluetoothController.enabled ? "enciéndelo con el interruptor"
+                : BluetoothController.scanning ? "buscando\u2026"
+                : BluetoothController.adapterName.length > 0 ? "este equipo es \u201c" + BluetoothController.adapterName + "\u201d"
+                : "elige un dispositivo de la lista"
             color: (btPanel.linked && !BluetoothController.busy) ? btPanel.accent : Theme.fg4
             elide: Text.ElideRight
             font { family: Theme.fontFamily; pixelSize: 10 }
@@ -682,9 +695,9 @@ Item {
 
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: !BluetoothController.enabled ? "radio silence"
-                : BluetoothController.scanning ? "listening for beacons.."
-                : "no gadgets around. touch grass"
+            text: !BluetoothController.enabled ? "Bluetooth apagado"
+                : BluetoothController.scanning ? "Buscando dispositivos\u2026"
+                : "No hay dispositivos cerca"
             color: Theme.fg4
             font { family: Theme.fontFamily; pixelSize: 12 }
           }
@@ -782,7 +795,6 @@ Item {
       id: pairOverlay
       anchors.fill: parent
       z: 10
-      radius: 18
       color: Theme.bg
       opacity: btPanel.pairing ? 1 : 0
       visible: opacity > 0
@@ -801,7 +813,7 @@ Item {
           horizontalAlignment: Text.AlignHCenter
           text: BluetoothPairingAgent.promptTitle.length > 0
                   ? BluetoothPairingAgent.promptTitle
-                  : ("Pair with " + BluetoothPairingAgent.deviceName)
+                  : ("Emparejar con " + BluetoothPairingAgent.deviceName)
           color: Theme.fg
           wrapMode: Text.Wrap
           font { family: Theme.fontFamily; pixelSize: 14 }
@@ -869,7 +881,7 @@ Item {
             primary: true
             accent: btPanel.accent
             accentText: btPanel.accentText
-            label: BluetoothPairingAgent.requestRequiresInput ? "Pair" : "Confirm"
+            label: BluetoothPairingAgent.requestRequiresInput ? "Emparejar" : "Aceptar"
             onClicked: btPanel.submitPairing()
           }
 
@@ -879,13 +891,13 @@ Item {
             primary: true
             accent: btPanel.accent
             accentText: btPanel.accentText
-            label: "OK"
+            label: "Entendido"
             onClicked: BluetoothPairingAgent.cancelRequest()
           }
 
           PillButton {
             visible: BluetoothPairingAgent.requestRequiresInput || BluetoothPairingAgent.requestRequiresConfirmation
-            label: BluetoothPairingAgent.requestRequiresConfirmation ? "Reject" : "Cancel"
+            label: BluetoothPairingAgent.requestRequiresConfirmation ? "Rechazar" : "Cancelar"
             onClicked: btPanel.cancelPairing()
           }
         }

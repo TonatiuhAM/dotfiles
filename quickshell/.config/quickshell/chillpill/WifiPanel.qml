@@ -64,6 +64,28 @@ Item {
     passwordPromptVisible = true
   }
 
+  // forgetting drops the saved password, so it takes two right clicks (or Del twice)
+  property string forgetSsid: ""
+  Timer { id: forgetTimer; interval: 3000; onTriggered: wifiPanel.forgetSsid = "" }
+  Timer { id: afterForget; interval: 700; onTriggered: WifiController.refreshNetworks(false) }
+
+  function forget(ssid, savedConnection) {
+    if (!savedConnection || WifiController.busy) return
+    if (forgetSsid !== ssid) { forgetSsid = ssid; forgetTimer.restart(); return }
+    forgetSsid = ""
+    const device = Networking.devices.values.find(d => d.type === DeviceType.Wifi)
+    const network = device ? device.networks.values.find(n => n.name === ssid) : null
+    if (!network) return
+    network.forget()
+    afterForget.restart()
+  }
+
+  function forgetSelected() {
+    if (list.currentIndex < 0) return
+    const group = list.itemAtIndex(list.currentIndex)
+    if (group) forget(String(group.rowItem.ssid), group.rowItem.savedConnection)
+  }
+
   function moveSelection(delta) {
     if (list.count === 0) return
     let i = list.currentIndex < 0 ? (delta > 0 ? 0 : list.count - 1) : list.currentIndex + delta
@@ -97,6 +119,7 @@ Item {
     } else {
       liveOff.restart()
       closePrompt()
+      forgetSsid = ""
     }
   }
 
@@ -115,6 +138,7 @@ Item {
   Keys.onDownPressed: moveSelection(1)
   Keys.onReturnPressed: activateSelected()
   Keys.onEnterPressed: activateSelected()
+  Keys.onDeletePressed: forgetSelected()
   Keys.onEscapePressed: closeRequested()
 
   // shared bits: Theme only, no dependency on this file's ids
@@ -317,7 +341,7 @@ Item {
           Text {
             width: parent.width
             text: wifiPanel.linked ? WifiController.currentSsid
-                : WifiController.enabled ? "not connected" : "Wi-Fi is off"
+                : WifiController.enabled ? "Sin conexión" : "Wi-Fi apagado"
             color: Theme.fg
             elide: Text.ElideRight
             font { family: Theme.fontFamily; pixelSize: 12 }
@@ -325,11 +349,12 @@ Item {
 
           Text {
             width: parent.width
-            text: WifiController.busy ? "connecting\u2026"
-                : wifiPanel.linked ? "connected"
-                : !WifiController.enabled ? "click the toggle to turn on"
-                : WifiController.statusText.length > 0 ? WifiController.statusText
-                : "pick your known network below"
+            text: WifiController.busy ? "conectando\u2026"
+                : wifiPanel.linked ? "conectado"
+                : !WifiController.enabled ? "enciéndelo con el interruptor"
+                : !WifiController.available ? "no hay adaptador Wi-Fi"
+                : WifiController.scanning ? "buscando redes\u2026"
+                : "elige una red de la lista"
             color: (wifiPanel.linked && !WifiController.busy) ? wifiPanel.accent : Theme.fg4
             elide: Text.ElideRight
             font { family: Theme.fontFamily; pixelSize: 10 }
@@ -435,6 +460,9 @@ Item {
 
               width: parent.width
 
+              forgetting: netRow.ssid.length > 0 && wifiPanel.forgetSsid === netRow.ssid
+              onForgetRequested: wifiPanel.forget(netRow.ssid, netRow.savedConnection)
+
               onActivated: {
                 if (netGroup.promptOpen) {
                   wifiPanel.closePrompt()
@@ -534,9 +562,9 @@ Item {
 
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: !WifiController.enabled ? "smoke signals only"
-                : WifiController.scanning ? "sniffing the air.."
-                : "nothing out there. touch grass"
+            text: !WifiController.enabled ? "Wi-Fi apagado"
+                : WifiController.scanning ? "Buscando redes\u2026"
+                : "No hay redes cerca"
             color: Theme.fg4
             font { family: Theme.fontFamily; pixelSize: 12 }
           }
@@ -584,7 +612,7 @@ Item {
         }
       }
 
-      // usb tethering: lockscreen-style pill
+      // wired link (ethernet or usb tethering)
       Rectangle {
         Layout.fillWidth: true
         Layout.preferredHeight: 38
@@ -598,8 +626,8 @@ Item {
           anchors.left: parent.left
           anchors.leftMargin: 16
           anchors.verticalCenter: parent.verticalCenter
-          text: "\uf287" // nf-fa-usb
-          font { family: Theme.nerdFontFamily; pixelSize: 12 }
+          text: String.fromCodePoint(0xf0200) // nf-md-ethernet
+          font { family: Theme.nerdFontFamily; pixelSize: 14 }
           color: wifiPanel.tethered ? wifiPanel.accent : Theme.fg5
           Behavior on color { ColorAnimation { duration: 200 } }
         }
@@ -610,7 +638,7 @@ Item {
           anchors.right: parent.right
           anchors.rightMargin: 16
           anchors.verticalCenter: parent.verticalCenter
-          text: wifiPanel.tethered ? (wifiPanel.tetherDevice.name || "USB tethering \u00b7 connected") : "USB tethering \u00b7 not connected"
+          text: wifiPanel.tethered ? "Cable \u00b7 conectado" + (wifiPanel.tetherDevice.name ? " \u00b7 " + wifiPanel.tetherDevice.name : "") : "Cable \u00b7 sin conectar"
           color: wifiPanel.tethered ? Theme.fg : Theme.fg4
           elide: Text.ElideRight
           font { family: Theme.fontFamily; pixelSize: 10 }

@@ -105,6 +105,7 @@ private:
     };
 
     void ensureAgentRegistered();
+    void requestDefaultAgent();
     void unregisterAgent();
     void setRegisteredState(bool registered);
     void setRegistrationError(const QString &error);

@@ -109,7 +109,7 @@ void BluetoothController::connectToBluez() {
         m_adapterRetriesLeft = 0;
         populateExistingDevices();
     } else {
-        setErrorMessage("No Bluetooth adapter found");
+        setErrorMessage("No hay adaptador Bluetooth");
         startAdapterRetry();
     }
 }
@@ -158,7 +158,7 @@ void BluetoothController::handleBluezNameOwnerChanged(const QString &name, const
         m_adapterRetryTimer->stop();
         m_adapterPath.clear();
         setEnabledState(false);
-        setErrorMessage("bluetoothd is not running");
+        setErrorMessage("El servicio de Bluetooth no está activo");
     }
 }
 
@@ -171,7 +171,7 @@ bool BluetoothController::findAdapter() {
     if (!reply.isValid()) {
         // whatever the exact D-Bus reason (bluetoothd off, activation race, etc.), it all
         // means the same thing to the user - show our own custom message, not bluez's raw error text
-        setErrorMessage("No Bluetooth adapter found");
+        setErrorMessage("No hay adaptador Bluetooth");
         return false;
     }
 
@@ -341,7 +341,7 @@ void BluetoothController::asyncCallNoReply(const QString &objectPath, const QStr
 
 void BluetoothController::setEnabled(bool on) {
     if (m_adapterPath.isEmpty()) {
-        setErrorMessage("No Bluetooth adapter found");
+        setErrorMessage("No hay adaptador Bluetooth");
         return;
     }
     QDBusInterface adapterProps(kBluezService, m_adapterPath, "org.freedesktop.DBus.Properties",
@@ -407,7 +407,7 @@ void BluetoothController::pairDevice(const QString &address) {
         setBusy(false);
         QDBusPendingReply<> reply = *watcher;
         if (reply.isError()) {
-            setErrorMessage("Pairing with " + displayName + " failed: " + reply.error().message());
+            setErrorMessage("No se pudo emparejar con " + displayName + ": " + reply.error().message());
         } else {
             // trust it once paired so future connects don't need re-authorization
             asyncCallNoReply(devicePathForAddress(address), "org.freedesktop.DBus.Properties", "Set",
@@ -432,7 +432,7 @@ void BluetoothController::connectDevice(const QString &address) {
         setBusy(false);
         QDBusPendingReply<> reply = *watcher;
         if (reply.isError())
-            setErrorMessage("Connecting to " + displayName + " failed: " + reply.error().message());
+            setErrorMessage("No se pudo conectar con " + displayName + ": " + reply.error().message());
     });
 }
 
@@ -451,7 +451,7 @@ void BluetoothController::disconnectDevice(const QString &address) {
         setBusy(false);
         QDBusPendingReply<> reply = *watcher;
         if (reply.isError())
-            setErrorMessage("Disconnecting " + displayName + " failed: " + reply.error().message());
+            setErrorMessage("No se pudo desconectar " + displayName + ": " + reply.error().message());
     });
 }
 
@@ -474,7 +474,7 @@ void BluetoothController::forgetDevice(const QString &address) {
         setBusy(false);
         QDBusPendingReply<> reply = *watcher;
         if (reply.isError()) {
-            setErrorMessage("Forgetting " + displayName + " failed: " + reply.error().message());
+            setErrorMessage("No se pudo olvidar " + displayName + ": " + reply.error().message());
         } else {
             // InterfacesRemoved should also fire this, but do it eagerly so the UI
             // updates immediately instead of waiting on the signal round-trip

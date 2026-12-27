@@ -67,7 +67,7 @@ Item {
       anchors.leftMargin: 10
       anchors.verticalCenter: parent.verticalCenter
       visible: field.text.length === 0
-      text: "password"
+      text: "contraseña"
       color: Theme.fg4
       renderType: Text.NativeRendering
       font { family: Theme.fontFamily; pixelSize: 12 }

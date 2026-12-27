@@ -17,7 +17,10 @@ Rectangle {
 
   property color accent: Theme.netConnected
 
+  property bool forgetting: false   // waiting for the second right click
+
   signal activated()
+  signal forgetRequested()
 
   readonly property int bars: signalStrength < 0 ? 0
       : signalStrength >= 75 ? 4
@@ -74,10 +77,11 @@ Rectangle {
 
     Text {
       width: parent.width
-      text: row.connected ? "connected"
-          : row.savedConnection ? "saved"
-          : row.secure ? "secured" : "open"
-      color: row.connected ? row.accent : Theme.fg4
+      text: row.forgetting ? "clic derecho otra vez para olvidarla"
+          : row.connected ? "conectada"
+          : row.savedConnection ? "guardada"
+          : row.secure ? "con contraseña" : "abierta"
+      color: row.forgetting ? Theme.warning : row.connected ? row.accent : Theme.fg4
       elide: Text.ElideRight
       font { family: Theme.fontFamily; pixelSize: 10 }
     }
@@ -100,6 +104,10 @@ Rectangle {
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     enabled: !WifiController.busy && WifiController.enabled
-    onClicked: row.activated()
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
+    onClicked: (event) => {
+      if (event.button === Qt.RightButton) row.forgetRequested()
+      else row.activated()
+    }
   }
 }

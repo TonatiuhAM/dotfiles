@@ -237,11 +237,21 @@ tabla con el usuario antes de aplicarla**; es la propuesta por defecto.
   (`MediaPanel.qml`, reutiliza `MediaPlayer.qml`).
 - **Fondos y colores (puntos 2 y 3 de §6), hecho:** `SUPER+W` abre el carrusel
   de una sola fila (`WallpaperSwitcher.qml`). `scripts/wallpaper.sh` pone el fondo (awww), genera
-  la paleta (matugen `scheme-content`, misma receta que Noctalia; plantillas en `share/matugen/`)
+  la paleta (matugen `scheme-content`, misma receta que Noctalia; plantillas en el paquete `matugen/` de los dotfiles, transición en `awww/`)
   y lo restaura al iniciar (`autostart.lua`, `launch.sh`). Último fondo en
   `~/.local/state/chillpill/last_wallpaper`. Bordes: `~/.config/hypr/wallpaper_colors.lua`.
   En Noctalia: `wallpaper.enabled = false` y sin plantillas; sus paneles que quedan ya no
   cambian de color.
+- **Wi-Fi y Bluetooth, de ChillPill:** `SUPER+ALT+W` y `SUPER+ALT+B` abren `WifiPanel` y
+  `BluetoothPanel` (los de Noctalia ya no tienen atajo). En español, con olvidar red (dos clics
+  derechos). ChillPill pide ser el agente de emparejamiento predeterminado de BlueZ y abre el panel
+  cuando otro dispositivo quiere emparejarse. Falta: redes ocultas.
+- **Avisos en pantalla (punto 4 de §6), hecho:** `Notices.qml` (Bluetooth, nivel y silencio del
+  micrófono, luz cálida, energía, no molestar) en la gota de `OsdDrop.qml`; pantalla compartida
+  junto al micrófono en `MicDrop.qml`. En Noctalia `osd.enabled = false`. Sin aviso de Bloq Mayús
+  (keyd la reasigna, nunca se activa) ni de cámara (no hay).
+- **Script único (§8), hecho pero sin conectar:** `Scripts/chillpill.sh start | stop | restart |
+  status | install`. Falta que el usuario decida si sustituye a `launch.sh` y al autostart.
 - **Por verificar con el usuario:** cambiar de un panel a otro, abrir y cerrar rápido, y
   `loginctl lock-session` con solo hyprlock.
 ---

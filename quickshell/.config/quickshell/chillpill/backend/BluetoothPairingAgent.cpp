@@ -5,6 +5,7 @@
 #include <QDBusInterface>
 #include <QDBusReply>
 #include <QDBusVariant>
+#include <QTimer>
 
 namespace {
 
@@ -109,24 +110,24 @@ QString BluetoothPairingAgent::deviceName() const {
 
 QString BluetoothPairingAgent::promptTitle() const {
     const QString name = m_request.deviceName.isEmpty()
-        ? QStringLiteral("Bluetooth device")
+        ? QStringLiteral("Dispositivo Bluetooth")
         : m_request.deviceName;
 
     switch (m_request.kind) {
     case PromptKind::RequestPinCode:
-        return QStringLiteral("Enter PIN for %1").arg(name);
+        return QStringLiteral("Escribe el PIN de %1").arg(name);
     case PromptKind::DisplayPinCode:
-        return QStringLiteral("PIN for %1").arg(name);
+        return QStringLiteral("PIN para %1").arg(name);
     case PromptKind::RequestPasskey:
-        return QStringLiteral("Enter passkey for %1").arg(name);
+        return QStringLiteral("Escribe la clave de %1").arg(name);
     case PromptKind::DisplayPasskey:
-        return QStringLiteral("Passkey for %1").arg(name);
+        return QStringLiteral("Clave para %1").arg(name);
     case PromptKind::RequestConfirmation:
-        return QStringLiteral("Confirm passkey for %1").arg(name);
+        return QStringLiteral("¿Emparejar con %1?").arg(name);
     case PromptKind::RequestAuthorization:
-        return QStringLiteral("Allow pairing with %1").arg(name);
+        return QStringLiteral("¿Emparejar con %1?").arg(name);
     case PromptKind::AuthorizeService:
-        return QStringLiteral("Authorize %1").arg(name);
+        return QStringLiteral("¿Permitir a %1?").arg(name);
     case PromptKind::None:
     default:
         return {};
@@ -136,27 +137,27 @@ QString BluetoothPairingAgent::promptTitle() const {
 QString BluetoothPairingAgent::promptMessage() const {
     switch (m_request.kind) {
     case PromptKind::RequestPinCode:
-        return QStringLiteral("Enter the PIN shown by the device.");
+        return QStringLiteral("Escribe el PIN que muestra el dispositivo.");
     case PromptKind::DisplayPinCode:
-        return QStringLiteral("Type this PIN on the device: %1").arg(m_request.displayedCode);
+        return QStringLiteral("Escribe este PIN en el dispositivo: %1").arg(m_request.displayedCode);
     case PromptKind::RequestPasskey:
-        return QStringLiteral("Enter the 6-digit passkey shown by the device.");
+        return QStringLiteral("Escribe la clave de 6 dígitos que muestra el dispositivo.");
     case PromptKind::DisplayPasskey:
         if (m_request.displayedEnteredCount > 0) {
-            return QStringLiteral("Type this passkey on the device: %1 (%2 entered)")
+            return QStringLiteral("Escribe esta clave en el dispositivo: %1 (van %2)")
                 .arg(m_request.displayedCode)
                 .arg(m_request.displayedEnteredCount);
         }
-        return QStringLiteral("Type this passkey on the device: %1").arg(m_request.displayedCode);
+        return QStringLiteral("Escribe esta clave en el dispositivo: %1").arg(m_request.displayedCode);
     case PromptKind::RequestConfirmation:
-        return QStringLiteral("Does the device show this passkey: %1?")
+        return QStringLiteral("¿El dispositivo muestra esta clave: %1?")
             .arg(m_request.displayedCode);
     case PromptKind::RequestAuthorization:
-        return QStringLiteral("Allow this device to start pairing?");
+        return QStringLiteral("Este dispositivo quiere emparejarse.");
     case PromptKind::AuthorizeService:
         if (m_request.serviceUuid.isEmpty())
-            return QStringLiteral("Allow this Bluetooth service?");
-        return QStringLiteral("Allow Bluetooth service %1?").arg(m_request.serviceUuid);
+            return QStringLiteral("Quiere conectarse a este equipo.");
+        return QStringLiteral("Quiere conectarse a este equipo.");
     case PromptKind::None:
     default:
         return {};
@@ -406,6 +407,25 @@ void BluetoothPairingAgent::ensureAgentRegistered() {
 
     setRegistrationError({});
     setRegisteredState(true);
+
+    // BlueZ sends pairings started by the other device to the default agent only, and the
+    // last one to ask wins: ask again later in case another shell registered after us
+    requestDefaultAgent();
+    QTimer::singleShot(15000, this, &BluetoothPairingAgent::requestDefaultAgent);
+}
+
+void BluetoothPairingAgent::requestDefaultAgent() {
+    if (!m_registered)
+        return;
+
+    QDBusMessage call = QDBusMessage::createMethodCall(
+        QString::fromLatin1(kBluezService),
+        QString::fromLatin1(kBluezAgentManagerPath),
+        QString::fromLatin1(kBluezAgentManagerInterface),
+        QStringLiteral("RequestDefaultAgent")
+    );
+    call.setArguments({QVariant::fromValue(QDBusObjectPath(QString::fromLatin1(kAgentObjectPath)))});
+    QDBusConnection::systemBus().asyncCall(call);
 }
 
 void BluetoothPairingAgent::unregisterAgent() {
@@ -546,7 +566,7 @@ QString BluetoothPairingAgent::formatPasskey(quint32 passkey) {
 QString BluetoothPairingAgent::fallbackDeviceName(const QString &devicePath) {
     const int lastSlash = devicePath.lastIndexOf(QLatin1Char('/'));
     if (lastSlash < 0 || lastSlash + 1 >= devicePath.size())
-        return QStringLiteral("Bluetooth device");
+        return QStringLiteral("Dispositivo Bluetooth");
 
     const QString tail = devicePath.mid(lastSlash + 1);
     if (tail.startsWith(QLatin1String("dev_"))) {
@@ -555,5 +575,5 @@ QString BluetoothPairingAgent::fallbackDeviceName(const QString &devicePath) {
         return address;
     }
 
-    return QStringLiteral("Bluetooth device");
+    return QStringLiteral("Dispositivo Bluetooth");
 }

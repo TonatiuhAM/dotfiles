@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Networking
 import QtQuick
+import PillBackend
 import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Effects
@@ -80,16 +81,16 @@ ShellRoot {
 
   IpcHandler {
     target: "wifiState"
-    function toggle(): void { box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.bluetoothPanelOpen = false; box.wifiPanelOpen = !box.wifiPanelOpen; box.controlCenter = box.wifiPanelOpen; box.themePicker = false }
-    function show(): void { box.controlCenter = true; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.bluetoothPanelOpen = false; box.wifiPanelOpen = true }
-    function hide(): void { box.powerMenu = false; box.wifiPanelOpen = false }
+    function toggle(): void { box.togglePanel("wifi") }
+    function show(): void { box.openFromBar("wifi") }
+    function hide(): void { if (box.wifiPanelOpen) box.closeSubPanel() }
   }
 
   IpcHandler {
     target: "bluetoothState"
-    function toggle(): void { box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.wifiPanelOpen = false; box.bluetoothPanelOpen = !box.bluetoothPanelOpen; box.controlCenter = box.bluetoothPanelOpen; box.themePicker = false }
-    function show(): void { box.controlCenter = true; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.wifiPanelOpen = false; box.bluetoothPanelOpen = true }
-    function hide(): void { box.powerMenu = false; box.bluetoothPanelOpen = false }
+    function toggle(): void { box.togglePanel("bluetooth") }
+    function show(): void { box.openFromBar("bluetooth") }
+    function hide(): void { if (box.bluetoothPanelOpen) box.closeSubPanel() }
   }
 
   IpcHandler {
@@ -398,6 +399,17 @@ ShellRoot {
         controlCenter = cliphistOpen = spotlight = false
         wallpaperSwitcherOpen = powerMenu = themePicker = notificationsOpen = false
       }
+      // keyboard shortcuts: same panel as the bar icon, and pressing again closes it
+      function togglePanel(name) {
+        if (controlCenter && (name === "wifi" ? wifiPanelOpen : bluetoothPanelOpen)) controlCenter = false
+        else openFromBar(name)
+      }
+
+      // another device asks to pair: open the panel, the request is answered there.
+      // This also creates the pairing agent at startup instead of on first open
+      readonly property bool pairingRequested: BluetoothPairingAgent.requestActive
+      onPairingRequestedChanged: if (pairingRequested && !(controlCenter && bluetoothPanelOpen)) openFromBar("bluetooth")
+
       function closeSubPanel() {
         if (panelFromBar) controlCenter = false
         else wifiPanelOpen = bluetoothPanelOpen = audioOutputPanelOpen = false

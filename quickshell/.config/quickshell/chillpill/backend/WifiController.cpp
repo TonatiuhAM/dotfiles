@@ -200,7 +200,7 @@ QString objectPathFromVariant(const QVariant &variant) {
 
 QString labelForSsid(const QString &ssid) {
     const QString trimmed = ssid.trimmed();
-    return trimmed.isEmpty() ? QStringLiteral("Hidden network") : trimmed;
+    return trimmed.isEmpty() ? QStringLiteral("Red oculta") : trimmed;
 }
 
 bool isValidPath(const QString &path) {
@@ -408,12 +408,12 @@ void WifiController::setEnabled(bool enabled) {
     clearMessages();
 
     if (!m_supported) {
-        setErrorMessage(m_unsupportedReason.isEmpty() ? QStringLiteral("Wi-Fi control is unavailable.") : m_unsupportedReason);
+        setErrorMessage(m_unsupportedReason.isEmpty() ? QStringLiteral("El control de Wi-Fi no está disponible.") : m_unsupportedReason);
         return;
     }
 
     if (!m_available || !isValidPath(m_wifiDevicePath)) {
-        setErrorMessage(QStringLiteral("No Wi-Fi device is available."));
+        setErrorMessage(QStringLiteral("No hay adaptador Wi-Fi."));
         return;
     }
 
@@ -447,7 +447,7 @@ void WifiController::setEnabled(bool enabled) {
     updateBusyState();
 
     if (!changed) {
-        setErrorMessage(failure.isEmpty() ? QStringLiteral("Unable to update Wi-Fi state.") : failure);
+        setErrorMessage(failure.isEmpty() ? QStringLiteral("No se pudo cambiar el estado del Wi-Fi.") : failure);
         return;
     }
 
@@ -459,12 +459,12 @@ void WifiController::disconnectCurrent() {
     clearMessages();
 
     if (!m_supported) {
-        setErrorMessage(m_unsupportedReason.isEmpty() ? QStringLiteral("Wi-Fi control is unavailable.") : m_unsupportedReason);
+        setErrorMessage(m_unsupportedReason.isEmpty() ? QStringLiteral("El control de Wi-Fi no está disponible.") : m_unsupportedReason);
         return;
     }
 
     if (!m_available || !isValidPath(m_wifiDevicePath)) {
-        setErrorMessage(QStringLiteral("No Wi-Fi device is available."));
+        setErrorMessage(QStringLiteral("No hay adaptador Wi-Fi."));
         return;
     }
 
@@ -489,7 +489,7 @@ void WifiController::disconnectCurrent() {
     updateBusyState();
 
     if (reply.type() == QDBusMessage::ErrorMessage) {
-        setErrorMessage(errorTextForReply(reply, QStringLiteral("Unable to disconnect Wi-Fi.")));
+        setErrorMessage(errorTextForReply(reply, QStringLiteral("No se pudo desconectar el Wi-Fi.")));
         return;
     }
 
@@ -502,28 +502,28 @@ void WifiController::connectToNetwork(const QString &ssid, const QString &passwo
 
     const QString trimmedSsid = ssid.trimmed();
     if (trimmedSsid.isEmpty()) {
-        setErrorMessage(QStringLiteral("Hidden networks are not supported in this panel yet."));
+        setErrorMessage(QStringLiteral("Este panel todavía no conecta a redes ocultas."));
         return;
     }
 
     if (!m_supported) {
-        setErrorMessage(m_unsupportedReason.isEmpty() ? QStringLiteral("Wi-Fi control is unavailable.") : m_unsupportedReason);
+        setErrorMessage(m_unsupportedReason.isEmpty() ? QStringLiteral("El control de Wi-Fi no está disponible.") : m_unsupportedReason);
         return;
     }
 
     if (!m_available || !isValidPath(m_wifiDevicePath)) {
-        setErrorMessage(QStringLiteral("No Wi-Fi device is available."));
+        setErrorMessage(QStringLiteral("No hay adaptador Wi-Fi."));
         return;
     }
 
     if (!m_enabled) {
-        setErrorMessage(QStringLiteral("Turn on Wi-Fi first."));
+        setErrorMessage(QStringLiteral("Primero enciende el Wi-Fi."));
         return;
     }
 
     const auto selectedNetwork = m_networks.networkForSsid(trimmedSsid);
     if (!selectedNetwork.has_value()) {
-        setErrorMessage(QStringLiteral("Selected network is no longer available."));
+        setErrorMessage(QStringLiteral("Esa red ya no está disponible."));
         return;
     }
 
@@ -544,7 +544,7 @@ void WifiController::connectToNetwork(const QString &ssid, const QString &passwo
 
         const bool needsAgent = selectedNetwork->secure && !selectedNetwork->savedConnection;
         if (needsAgent && password.trimmed().isEmpty()) {
-            setErrorMessage(QStringLiteral("Enter a password first."));
+            setErrorMessage(QStringLiteral("Escribe la contraseña primero."));
             return;
         }
 
@@ -582,7 +582,7 @@ void WifiController::connectToNetwork(const QString &ssid, const QString &passwo
                     && networkType == QLatin1String("8021x")) {
                 setErrorMessage(QStringLiteral("This enterprise network still needs to be provisioned in iwd."));
             } else {
-                setErrorMessage(errorTextForReply(reply, QStringLiteral("Unable to connect to the selected Wi-Fi network.")));
+                setErrorMessage(errorTextForReply(reply, QStringLiteral("No se pudo conectar a esa red.")));
             }
             return;
         }
@@ -1098,7 +1098,7 @@ void WifiController::refreshNetworksInternal(bool rescan, bool triggeredBySignal
                     m_scanTimeoutTimer.start();
                 } else {
                     setScanningState(false);
-                    setErrorMessage(errorTextForReply(scanReply, QStringLiteral("Unable to scan for nearby Wi-Fi networks.")));
+                    setErrorMessage(errorTextForReply(scanReply, QStringLiteral("No se pudieron buscar redes.")));
                 }
             } else {
                 setScanningState(true);
@@ -1116,7 +1116,7 @@ void WifiController::refreshNetworksInternal(bool rescan, bool triggeredBySignal
         if (orderedReply.type() == QDBusMessage::ErrorMessage) {
             if (!triggeredBySignal)
                 setScanningState(false);
-            setErrorMessage(errorTextForReply(orderedReply, QStringLiteral("Unable to load nearby Wi-Fi networks.")));
+            setErrorMessage(errorTextForReply(orderedReply, QStringLiteral("No se pudo cargar la lista de redes.")));
             return;
         }
 
@@ -1224,7 +1224,7 @@ void WifiController::refreshNetworksInternal(bool rescan, bool triggeredBySignal
 
         if (scanReply.type() == QDBusMessage::ErrorMessage) {
             setScanningState(false);
-            setErrorMessage(errorTextForReply(scanReply, QStringLiteral("Unable to scan for nearby Wi-Fi networks.")));
+            setErrorMessage(errorTextForReply(scanReply, QStringLiteral("No se pudieron buscar redes.")));
         } else {
             setScanningState(true);
             m_scanTimeoutTimer.start();
@@ -1241,7 +1241,7 @@ void WifiController::refreshNetworksInternal(bool rescan, bool triggeredBySignal
     if (reply.type() == QDBusMessage::ErrorMessage) {
         if (!triggeredBySignal)
             setScanningState(false);
-        setErrorMessage(errorTextForReply(reply, QStringLiteral("Unable to load nearby Wi-Fi networks.")));
+        setErrorMessage(errorTextForReply(reply, QStringLiteral("No se pudo cargar la lista de redes.")));
         return;
     }
 
@@ -1581,7 +1581,7 @@ bool WifiController::setProperty(const QString &service, const QString &path, co
 
     if (reply.type() == QDBusMessage::ErrorMessage) {
         if (errorMessage)
-            *errorMessage = errorTextForReply(reply, QStringLiteral("Unable to update Wi-Fi state."));
+            *errorMessage = errorTextForReply(reply, QStringLiteral("No se pudo cambiar el estado del Wi-Fi."));
         return false;
     }
 
@@ -1764,7 +1764,7 @@ QString WifiController::errorTextForReply(const QDBusMessage &reply, const QStri
 bool WifiController::activateSavedConnection(const QString &ssid, const QString &accessPointPath) {
     const QString connectionPath = m_savedConnectionsBySsid.value(ssid);
     if (!isValidPath(connectionPath)) {
-        setErrorMessage(QStringLiteral("Saved Wi-Fi connection details are unavailable."));
+        setErrorMessage(QStringLiteral("Faltan los datos guardados de esa red."));
         return false;
     }
 
@@ -1782,7 +1782,7 @@ bool WifiController::activateSavedConnection(const QString &ssid, const QString 
     );
 
     if (reply.type() == QDBusMessage::ErrorMessage) {
-        setErrorMessage(errorTextForReply(reply, QStringLiteral("Unable to activate the saved Wi-Fi connection.")));
+        setErrorMessage(errorTextForReply(reply, QStringLiteral("No se pudo usar la conexión guardada.")));
         return false;
     }
 
@@ -1791,12 +1791,12 @@ bool WifiController::activateSavedConnection(const QString &ssid, const QString 
 
 bool WifiController::addAndActivateConnection(const QString &ssid, const QString &accessPointPath, const QString &password, bool secure) {
     if (!isValidPath(accessPointPath)) {
-        setErrorMessage(QStringLiteral("Selected network is no longer available."));
+        setErrorMessage(QStringLiteral("Esa red ya no está disponible."));
         return false;
     }
 
     if (secure && password.trimmed().isEmpty()) {
-        setErrorMessage(QStringLiteral("Enter a password first."));
+        setErrorMessage(QStringLiteral("Escribe la contraseña primero."));
         return false;
     }
 
@@ -1842,7 +1842,7 @@ bool WifiController::addAndActivateConnection(const QString &ssid, const QString
     );
 
     if (reply.type() == QDBusMessage::ErrorMessage) {
-        setErrorMessage(errorTextForReply(reply, QStringLiteral("Unable to connect to the selected Wi-Fi network.")));
+        setErrorMessage(errorTextForReply(reply, QStringLiteral("No se pudo conectar a esa red.")));
         return false;
     }
 
