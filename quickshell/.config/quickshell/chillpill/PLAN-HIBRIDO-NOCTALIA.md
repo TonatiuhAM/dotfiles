@@ -132,7 +132,7 @@ Todo esto está en `main` (commits `6df9519`…`2154e81`, más los que hayan seg
   compilado en `build/`; ver `build-backend.sh`, `CMakeLists.txt`).
 - IPC: `qs ipc -p <dir> call <objetivo> <función>` (p. ej. `controlCenter toggle`,
   `spotlight toggle`, `cliphist toggle`, `wallpaperSwitcher toggle`,
-  `powerMenu toggle`, `miniDashboard toggle`, `bluetoothState toggle`,
+  `powerMenu toggle`, `bluetoothState toggle`,
   `wifiState toggle`, `theme toggle`).
 - Config en `config.jsonc` (cargada por `Config.qml` con `JsonAdapter`). Fuente:
   SFMono Nerd Font.
@@ -147,7 +147,7 @@ Todo esto está en `main` (commits `6df9519`…`2154e81`, más los que hayan seg
   de emparejamiento), Wi‑Fi (`WifiPanel.qml` + backend **iwd**), audio
   (`AudioOutput*.qml`, Pipewire), `ControlCenterPanel`, `CcButtons`, `CcSliders`,
   `OsdBar`, `FullscreenOsd`, `Brightness`, `Cliphist`, `WallpaperSwitcher` (usa
-  **awww**), `PowerMenu`, `MiniDashboard`, `MediaPlayer/MediaPopup`, `Weather*`,
+  **awww**), `PowerMenu`, `MediaPlayer/MediaPopup`, `Weather*`,
   `SystemUsage`, `TimerAlarm`, `Spotlight` (launcher), `ThemePicker`, `config-app/`.
 
 ---
@@ -216,8 +216,32 @@ tabla con el usuario antes de aplicarla**; es la propuesta por defecto.
   barra (`NotificationDrops.qml`, `NotificationDrop.qml`), línea de tiempo que se detiene con el
   cursor, texto completo y botones al pasar por encima. El clic avisa a la app y trae su ventana
   al frente (`NotificationOpener.qml`: Claude Code en kitty, WhatsApp Web, webs, apps).
-  **Parte 2, pendiente:** historial que sobreviva al reinicio, agrupar por app, reglas por app
-  y no molestar visible.
+- **Notificaciones, parte 2, instalada, sin commit:** historial (`SUPER+ALT+N`,
+  `NotificationHistoryPanel.qml`) con pestañas por día, tarjetas por app, silenciar app, borrar
+  y no molestar (`DndIndicator.qml` en la barra). Se guarda en
+  `~/.local/state/chillpill/notifications.json`, máximo 300 (`NotificationHistory.qml`).
+- **Barra, instalada, sin commit:** solo workspaces en uso, texto más grande, hora siempre al
+  centro, red y volumen juntos; clic abre su panel y clic derecho apaga o silencia.
+- **Colores del wallpaper (§6.2, opción a), hecho:** Noctalia escribe la paleta en
+  `~/.local/state/chillpill/wallpaper-colors.json` (plantilla `noctalia/templates/chillpill.json`)
+  y `WallpaperPalette.js` arma el tema `wallpaper`. Al quitar Noctalia, otra herramienta debe
+  escribir ese mismo archivo. Falta la app de ajustes (`config-app/Theme.qml`, colores fijos).
+- **Menú (centro de control), hecho:** `SUPER+N` o clic en la barra. Wi-Fi,
+  Bluetooth, salida, temporizador, avisos, luz cálida (`NightLight.qml`, hyprsunset), energía,
+  volumen y bandeja. Arriba usuario, tiempo encendida, botón de apagado (abre `PowerMenu`), fecha
+  (calendario) y clima (pronóstico); en medio CPU, RAM y baterías de mouse y teclado (`CcInfo.qml`).
+  Sustituye al `MiniDashboard` del clic derecho, ya eliminado. Es el menú general y crece por
+  bloques. Sin música ni notificaciones: cada una tiene lo suyo. La bandeja se queda
+  aquí mientras el usuario decide si la quiere en la barra. Caffeine descartado.
+- **Reproductor, hecho:** cae centrado bajo la pastilla de música al tocar el título
+  (`MediaPanel.qml`, reutiliza `MediaPlayer.qml`).
+- **Fondos y colores (puntos 2 y 3 de §6), hecho:** `SUPER+W` abre el carrusel
+  de una sola fila (`WallpaperSwitcher.qml`). `scripts/wallpaper.sh` pone el fondo (awww), genera
+  la paleta (matugen `scheme-content`, misma receta que Noctalia; plantillas en `share/matugen/`)
+  y lo restaura al iniciar (`autostart.lua`, `launch.sh`). Último fondo en
+  `~/.local/state/chillpill/last_wallpaper`. Bordes: `~/.config/hypr/wallpaper_colors.lua`.
+  En Noctalia: `wallpaper.enabled = false` y sin plantillas; sus paneles que quedan ya no
+  cambian de color.
 - **Por verificar con el usuario:** cambiar de un panel a otro, abrir y cerrar rápido, y
   `loginctl lock-session` con solo hyprlock.
 ---
@@ -323,10 +347,7 @@ usuario):
    reutilizables; licencia MIT, conserva el aviso de autoría. Solo se rehace la UI en
    QML) y Pomodoro (o el `TimerAlarm` de ChillPill si le basta).
 9. **Ajustes**: ir agregando a `config-app/` las opciones de lo que se vaya portando.
-10. **Lock screen propio** (opcional, al final o nunca): `WlSessionLock`
-    (Quickshell.Wayland) + `Quickshell.Services.Pam`. Es sensible a seguridad: si el
-    shell se cae con la sesión bloqueada no debe quedar desbloqueada; mientras tanto
-    hyprlock funciona bien.
+10. ~~Lock screen propio~~: descartado por el usuario, se queda **hyprlock** (ver §8).
 
 Cuando nada dependa de Noctalia: quitar `noctalia` del autostart, de `launch.sh` y los
 atajos `noctalia msg`; la carpeta `noctalia/` de dotfiles puede archivarse.
@@ -355,6 +376,9 @@ status`:
   `hypridle`, y mientras exista, **Noctalia**;
 - espera a que cada proceso salga antes de relanzar (como hace hoy `launch.sh` con
   Noctalia), y no deja procesos duplicados;
+- **bloqueo: siempre hyprlock** (con `hypridle`), decidido por el usuario; ChillPill no tendrá
+  pantalla de bloqueo propia. El script lo incluye como parte de la shell;
+- el fondo ya tiene su pieza: `chillpill/scripts/wallpaper.sh restore`;
 - `hyprctl reload` / `pypr reload` opcionales;
 - se llama desde `autostart.lua` (start) y desde `SUPER+SHIFT+R` (restart).
 El objetivo es que la shell del usuario se maneje "como un solo programa", igual que
