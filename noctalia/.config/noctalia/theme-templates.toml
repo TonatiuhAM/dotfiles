@@ -1,0 +1,5 @@
+# Plantillas de colores de Noctalia.
+# "hyprland" genera ~/.config/hypr/noctalia.lua con la paleta actual;
+# hyprland.lua toma de ahí el color del borde de la ventana activa.
+[theme.templates]
+builtin_ids = [ "hyprland" ]
