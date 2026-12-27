@@ -1,0 +1,388 @@
+# Plan: ChillPill + Noctalia híbrido → ChillPill como shell única
+
+Instrucciones para la sesión de Claude Code que hará esta migración. Léelo completo
+antes de tocar nada. Escrito el 2026-12-27 al final de una sesión en la que el usuario
+probó Noctalia a fondo y decidió volver a ChillPill.
+
+---
+
+## 1. Qué quiere el usuario (la decisión ya está tomada)
+
+- **ChillPill vuelve a ser la barra.** Lo que más le gusta de ChillPill es lo *slick* que
+  se ve: la pastilla **se transforma (morph)** en el launcher, los menús, el mini
+  dashboard, el popup de media, el OSD… "como una burbuja que se abre". Noctalia no
+  puede hacer eso: su barra y sus paneles son superficies separadas (los paneles
+  `attached` salen pegados a la barra, pero la barra no se transforma). Se probó una
+  "fase 1" de configuración de Noctalia para imitarlo y el usuario **no notó diferencia**.
+- **De Noctalia le gusta todo lo demás:** que ya trae todo resuelto (OSD, notificaciones
+  que llegan muy bien, Bluetooth, Wi‑Fi, volumen, ajustes fáciles, plugins).
+- **Plan:** modo **híbrido** como puente. Noctalia sigue corriendo **sin barra** y da
+  los servicios; ChillPill es la barra. Luego, **una por una**, las funciones de
+  Noctalia se reimplementan en ChillPill y se apagan en Noctalia, hasta que Noctalia ya
+  no haga falta y se quite del autostart.
+- **Meta final:** ChillPill como *su propia shell*: código suyo, sin depender de
+  actualizaciones de terceros, modificable cuando quiera (con ayuda de Claude), menos
+  "opinionated". Ideal (no indispensable): que lo nuevo se pueda ajustar desde la app de
+  configuración de ChillPill (`config-app/`).
+- **Al final, como extra:** un **script único** en sus dotfiles que arranque y reinicie
+  toda su shell (ChillPill + servicios + wallpaper + hypridle), como hace Noctalia con
+  un solo proceso. Ver §8.
+
+### Importante: no se puede "copiar" código de Noctalia
+
+Noctalia v5 es un **binario nativo en C++** (`/usr/bin/noctalia`), no QML. No hay nada
+que portar línea a línea. Se trata de **reimplementar las funciones** en ChillPill (QML
+sobre Quickshell). Casi todos los servicios que Noctalia implementa en C++ ya los da
+Quickshell como módulos nativos (ver §9.3). Noctalia sirve como **referencia de
+comportamiento** (qué hace, qué opciones tiene: `noctalia config export full`), no de
+código.
+
+---
+
+## 2. Reglas de trabajo
+
+1. **No reinicies ni mates procesos del usuario** (ChillPill/`qs`, Noctalia, hypridle,
+   Hyprland…). Lo dice `~/.config/quickshell/AGENTS.md` para Quickshell y aplica a todo:
+   el usuario recarga y prueba él. Puedes **proponer** el comando exacto para que lo
+   ejecute. Excepciones seguras que sí se usaron en la sesión anterior sin problema:
+   `noctalia msg config-reload`, `hyprctl reload` (Hyprland además recarga solo al
+   guardar sus `.lua`).
+2. **Sistema real:** Fedora 45, Hyprland 0.57 con **config en Lua** (`hyprland.lua` +
+   `modules/*.lua`, API `hl.*`), UWSM, Quickshell 0.3.2, Noctalia 5.7.0.
+   `AGENTS.md` dice Arch/EndeavourOS y Quickshell 0.3.0: **está desactualizado**.
+3. **Dotfiles:** todo vive en `~/dotfiles` (repo `git@github.com:TonatiuhAM/dotfiles.git`,
+   rama `main`) con estructura tipo stow: `~/.config/X` es un enlace a
+   `~/dotfiles/X/.config/X`. Edita siempre la ruta real dentro de `~/dotfiles`.
+4. **Commits:** el usuario trabaja directo en `main`, mensajes en español con el formato
+   `tema: descripción` (p. ej. `hypr: …`, `chillpill: …`, `noctalia: …`). Un commit por
+   paso lógico. Haz commit/push **solo cuando el usuario lo pida** o lo apruebe.
+5. **Idioma:** habla con el usuario en español, tutéalo, explicaciones claras y sin jerga
+   innecesaria.
+6. **Verifica antes de decir que algo funciona:** `luajit -bl archivo.lua` para la
+   sintaxis Lua de Hyprland, `noctalia config validate <archivo>` para TOML de
+   Noctalia, `hyprctl getoption …` para confirmar valores aplicados. Lo visual solo lo
+   puede confirmar el usuario: pídeselo explícitamente.
+7. **Reversibilidad:** comenta lo viejo en vez de borrarlo cuando cambies de dueño una
+   función (así se hizo en toda la sesión anterior: bloques "ChillPill (desactivado…)").
+
+---
+
+## 3. Historia: qué se hizo en la sesión anterior (estado de partida)
+
+Todo esto está en `main` (commits `6df9519`…`2154e81`, más los que hayan seguido):
+
+**Hyprland (`~/dotfiles/hypr/.config/hypr/`)**
+- `modules/autostart.lua`: lanza `noctalia`; ChillPill (`var.chillpillRun`) y
+  `awww-daemon` están **comentados**.
+- `modules/keybinds.lua`: los atajos de ChillPill están comentados y apuntan a
+  `noctalia msg …`:
+  - `SUPER+N` control center · `SUPER+,` ajustes de Noctalia (antes `config-picker.sh`,
+    comentado) · `SUPER+V` portapapeles · `SUPER+W` wallpaper · `SUPER+Esc` sesión ·
+    `SUPER+ALT+B` control center pestaña bluetooth · `SUPER+ALT+W` pestaña network.
+  - `SUPER+ALT+N` (antes mini dashboard de ChillPill) quedó **libre**.
+  - `SUPER+M` / `SUPER+SHIFT+M`: workspace especial `special:M` (no cambió).
+- `modules/vars.lua`: `M.menu = "noctalia msg panel-toggle launcher"` (la línea de
+  ChillPill `spotlight toggle` comentada); `M.fileManager = "luciole …"`.
+  `M.chillpill`, `M.chillpillRun`, `M.chillpillIpc` siguen definidos.
+- `hypridle.conf`: `lock_cmd = pidof noctalia || pidof hyprlock || hyprlock`
+  (si Noctalia corre, él bloquea; si no, hyprlock). **Hay que revertirlo** (ver §5.4).
+- `hyprland.lua`: el borde activo toma `require("noctalia").colors.primary` con
+  `pcall` y respaldo `colors.teal`. `noctalia.lua` lo genera Noctalia (plantilla
+  integrada "hyprland") y está en `.gitignore`. Rounding `10`, `rounding_power 3`.
+- `modules/windows.lua`: regla flotante para Luciole y su selector de archivos.
+- `Scripts/.config/Scripts/launch.sh` (`SUPER+SHIFT+R`): `hyprctl reload`,
+  `pypr reload`, mata `waybar`/`qs`, **reinicia Noctalia**; el bloque que lanzaba
+  ChillPill está comentado.
+
+**Noctalia**
+- Config del usuario: `~/dotfiles/noctalia/.config/noctalia/` (enlazada en
+  `~/.config/noctalia`):
+  - `special-workspace.toml`: mete el widget del plugin local en la barra.
+  - `theme-templates.toml`: `builtin_ids = ["hyprland"]` (colores del borde).
+  - `plugins/special-workspaces/`: copia local del plugin
+    `jamesfeeder/special-workspaces` (id `local/special-workspaces`), modificada para
+    mostrar el glyph `minus` en vez de "M", círculo cuando está oculto y pastilla cuando
+    está abierto. Registrada como fuente `local` (`kind = "path"`).
+  - `fase1-look.toml`: **prueba fallida**, sin commit (notificaciones arriba al centro,
+    paneles sin borde, OSD sin borde). Además se puso `shell.animation.speed = 1.0`
+    con `noctalia msg config-set` (antes 1.5). Pregunta al usuario si se borra; lo
+    lógico es borrarlo al pasar al híbrido.
+- **Precedencia de config de Noctalia:** primero los `*.toml` de
+  `~/.config/noctalia/`, encima `~/.local/state/noctalia/settings.toml` (lo que el
+  usuario cambia en Ajustes). **El estado gana.** Si una clave ya está en el estado, un
+  archivo en `~/.config/noctalia/` no la cambia: usa `noctalia msg config-set <ruta>
+  <valor>` o pídele al usuario que la cambie en Ajustes.
+- Plugins activos: `local/special-workspaces`, `nightwatch75/claude-cockpit` (uso de su
+  suscripción de Claude; lee `~/.claude`, que es un enlace a `~/.config/claude` porque
+  el usuario tiene `CLAUDE_CONFIG_DIR`), `thepunkoff/pomodoro`.
+- Barra actual de Noctalia: flotante (`margin_edge 10`, sin esquinas cóncavas,
+  `radius 20`). Izquierda: launcher, grupo [workspaces + special-workspaces], widget de
+  Claude Cockpit. Derecha: media, tray, grupo [pomodoro, clipboard, bluetooth, network,
+  volume], notifications, session. Centro: reloj.
+
+**Sistema**
+- Luciole es el file manager por defecto (MIME `inode/directory`,
+  `~/.local/share/dbus-1/services/org.freedesktop.FileManager1.service`, y selector de
+  archivos del portal en `xdg-desktop-portal/…/hyprland-portals.conf`:
+  `FileChooser=luciole;kde`). Yazi sigue igual. No tiene que ver con esta migración;
+  no lo toques.
+
+**ChillPill (`~/dotfiles/quickshell/.config/quickshell/chillpill/`)**
+- Se lanza con `QML_IMPORT_PATH=<dir>/build/qml qs -p <dir>` (requiere el backend
+  compilado en `build/`; ver `build-backend.sh`, `CMakeLists.txt`).
+- IPC: `qs ipc -p <dir> call <objetivo> <función>` (p. ej. `controlCenter toggle`,
+  `spotlight toggle`, `cliphist toggle`, `wallpaperSwitcher toggle`,
+  `powerMenu toggle`, `miniDashboard toggle`, `bluetoothState toggle`,
+  `wifiState toggle`, `theme toggle`).
+- Config en `config.jsonc` (cargada por `Config.qml` con `JsonAdapter`). Fuente:
+  SFMono Nerd Font.
+- El morph está en `shell.qml`: una sola caja (`box`) que anima ancho/alto
+  (`Behavior on implicitWidth`, `heightAnim`, `Easing.OutExpo`, 225–650 ms).
+- `Workspaces.qml` ya muestra los workspaces especiales (M con el ícono de minimizar
+  `0xf05b0`) y su estado activo: con ChillPill de vuelta, el plugin
+  `special-workspaces` de Noctalia deja de hacer falta.
+- Ya tiene (≈16 000 líneas QML + backend C++): servidor de notificaciones
+  (`NotificationModule.qml`: cola, pila, DND, deduplicado, apps silenciadas),
+  `NotificationStack/Popup`, Bluetooth (`BluetoothPanel.qml` + backend BlueZ con agente
+  de emparejamiento), Wi‑Fi (`WifiPanel.qml` + backend **iwd**), audio
+  (`AudioOutput*.qml`, Pipewire), `ControlCenterPanel`, `CcButtons`, `CcSliders`,
+  `OsdBar`, `FullscreenOsd`, `Brightness`, `Cliphist`, `WallpaperSwitcher` (usa
+  **awww**), `PowerMenu`, `MiniDashboard`, `MediaPlayer/MediaPopup`, `Weather*`,
+  `SystemUsage`, `TimerAlarm`, `Spotlight` (launcher), `ThemePicker`, `config-app/`.
+
+---
+
+## 4. Reparto de funciones durante el híbrido (Fase 0)
+
+Criterio: ChillPill se queda con la pastilla y todo lo que es su morph (lo que el
+usuario quiere ver); Noctalia se queda con los servicios donde es mejor. **Confirma esta
+tabla con el usuario antes de aplicarla**; es la propuesta por defecto.
+
+| Función | Dueño en Fase 0 | Cómo |
+|---|---|---|
+| Barra / pastilla, workspaces (incl. `special:M`) | **ChillPill** | Noctalia `bar.default.enabled = false` |
+| Launcher (`SUPER+SPACE`) | **ChillPill** (`spotlight`) | es su morph estrella |
+| Menú de energía (`SUPER+Esc`), mini dashboard (`SUPER+ALT+N`), media popup, reloj/calendario, clima | **ChillPill** | IPC de ChillPill |
+| **Notificaciones** (daemon) | **Noctalia** | al usuario le encantan. **Apaga el servidor de notificaciones de ChillPill** (solo un proceso puede ser `org.freedesktop.Notifications`). Revisa cómo instancia `NotificationServer` y desactívalo limpiamente (flag en `config.jsonc` si existe o agrégalo). |
+| OSD volumen/brillo | **Noctalia** | desactiva el OSD de ChillPill (`OsdBar`/`FullscreenOsd`) para no duplicar |
+| Control center: Bluetooth, Wi‑Fi, volumen (`SUPER+N`, `SUPER+ALT+B`, `SUPER+ALT+W`) | **Noctalia** | sin barra sus paneles no pueden ir `attached`: pon `*_placement = "floating"` y revisa con el usuario cómo se ven. Los botones de ChillPill que abran BT/Wi‑Fi pueden llamar a `noctalia msg panel-toggle control-center bluetooth|network`. |
+| Portapapeles (`SUPER+V`) | Noctalia (o ChillPill `cliphist`) | **pregunta**; ChillPill ya lo tiene y morphea |
+| Wallpaper (`SUPER+W`) y colores desde el wallpaper | **Noctalia** | `awww-daemon` sigue apagado; el `WallpaperSwitcher` de ChillPill (awww) **no** se usa aún |
+| Lock screen | **hyprlock + hypridle** | ver §5.4 |
+| Bandeja del sistema (tray) | ChillPill | |
+| Claude Cockpit, Pomodoro | Noctalia (paneles) | sin barra, sus widgets desaparecen. Temporalmente se pueden abrir sus paneles con `noctalia msg panel-toggle nightwatch75/claude-cockpit:panel` (y el equivalente de pomodoro); mapear a un atajo o botón de ChillPill. Portarlos va en la lista de §6. |
+| Ajustes (`SUPER+,`) | Noctalia | hasta que `config-app` de ChillPill cubra lo necesario |
+
+---
+
+### Decisiones del usuario (2026-12-27): mandan sobre la tabla de arriba
+
+- **OSD → ChillPill**, sin morph de la pastilla: una segunda pastilla sale de la original
+  hacia abajo como una gota líquida y al terminar regresa a ella (`OsdDrop.qml` + `share/shaders/liquid.frag`). En Noctalia solo se apagan `volume`, `volume_output`, `brightness` y `media` (`osd.kinds`);
+  `privacy` avisa del micrófono en uso (Handy).
+  Queda pendiente del punto 4 de §6: mic, teclado, bluetooth y caffeine.
+- **Micrófono en uso → ChillPill** (hecho): gota a la izquierda de la pastilla (`MicDrop.qml` +
+  `MicUsage.qml`, opción `micIndicator`). En Noctalia se ignora con
+  `shell.privacy.mic_filter_regex = ".*"`; cámara y pantalla compartida siguen allí.
+- **Portapapeles → ChillPill** (`cliphist`). El punto 6 de §6 ya no aplica.
+- **Claude Cockpit y Pomodoro: fuera.** Desactivados en Noctalia; no hay que portarlos
+  (punto 8 de §6).
+- `fase1-look.toml` y `special-workspace.toml` borrados; `hibrido.toml` los reemplaza.
+- Notificaciones: `notificationServer` en `config.jsonc` (false = las muestra Noctalia).
+- Polkit: lo da `hyprpolkitagent.service`, no Noctalia (punto 7 de §6).
+
+- **Diseño: la pastilla es una sola masa líquida.** Todo sale de ella y vuelve a ella viéndose
+  el ajuste; nada aparece ni desaparece de golpe. Piezas: `PillBody.qml` + `mass.frag` (la
+  pastilla se derrite en panel; tiempos `meltTime`/`absorbTime` en `shell.qml`),
+  `PanelHeader.qml` (workspaces y hora viajan de la barra a la cabecera de cada panel),
+  `OsdDrop.qml` y `MicDrop.qml` + `liquid.frag` (gotas). Los `.frag` se recompilan con `qsb`
+  (comando en su cabecera).
+
+### Estado al cerrar el 2026-12-27
+
+- Fase 0: aplicada y con commit (`9c03bd8`, `5f0406b`, `8d31ed0`), sin push.
+- **Sin commit:** gota del micrófono, cabecera, morph de paneles, ajustes de `hibrido.toml` y
+  `kitty.conf` (Shift+Insert pega el portapapeles, lo necesita Handy). Falta el visto bueno.
+- **Por verificar con el usuario:** morph en los paneles reales (launcher, portapapeles,
+  cambiar de uno a otro, abrir y cerrar rápido) y `loginctl lock-session` con solo hyprlock.
+- **PRIMERO, recordarle esta idea (pidió que se le recordara al empezar la sesión):**
+  > "Así como se ve ahorita, me gusta, pero quizás que todos se separen de la barra, que cree
+  > su propia gotita, y la barra simplemente se vaya ajustando al tamaño como hace ahorita."
+
+  Interpretación, **por confirmar con él**: cada panel (launcher, portapapeles, energía…) se
+  desprende de la barra y queda debajo como su propia gota, separada, igual que el OSD de
+  volumen. La barra no se convierte en el panel: sigue arriba con los workspaces y la hora, y
+  solo ajusta su ancho. Al cerrar, la gota vuelve y la barra la absorbe. Es una idea ("quizás"),
+  no una decisión: lo actual le gusta, así que conviene hacer commit antes de probarla.
+  Base: hoy `PillBody.qml` funde barra y panel (`bond`); faltaría romper el cuello al final y
+  dejar un hueco, y que `PanelHeader` se quede en la barra.
+- **Pendiente:** el usuario dijo que hay más cosas que mejorar en los paneles: preguntarle
+  cuáles. Después, notificaciones en ChillPill (§6.1); propuesta: gota por la derecha.
+
+---
+
+## 5. Fase 0: armar el híbrido (pasos)
+
+Haz cada paso, verifica y pide al usuario que pruebe antes de seguir.
+
+### 5.1 Noctalia sin barra (y limpiar la prueba de la fase 1)
+- Crea `~/dotfiles/noctalia/.config/noctalia/hibrido.toml` con
+  `[bar.default] enabled = false` y los `*_placement = "floating"` que hagan falta
+  (comprueba en `~/.local/state/noctalia/settings.toml` que el estado no tenga ya esas
+  claves; si las tiene, `noctalia msg config-set`).
+- Borra `fase1-look.toml` si el usuario está de acuerdo, y `special-workspace.toml`
+  pierde sentido sin barra (la carpeta `plugins/special-workspaces` se puede quedar o
+  quitarse; desactiva el plugin con `noctalia msg plugins disable local/special-workspaces`).
+- `noctalia msg config-reload`.
+
+### 5.2 ChillPill de vuelta como barra
+- `modules/autostart.lua`: descomenta `hl.exec_cmd(var.chillpillRun)` y **mantén**
+  `noctalia`. `awww-daemon` sigue comentado.
+- Apaga en ChillPill lo que en la tabla es de Noctalia (servidor de notificaciones, OSD).
+  Hazlo con opciones en `config.jsonc` (+ `Config.qml`) para poder reactivarlo luego
+  desde config, no borrando código.
+
+### 5.3 Atajos (`modules/keybinds.lua`, `modules/vars.lua`)
+- Reasigna según la tabla: `M.menu` vuelve a `spotlight toggle` de ChillPill;
+  `SUPER+Esc`, `SUPER+ALT+N` a ChillPill; `SUPER+N`, `SUPER+ALT+B/W`, `SUPER+W`,
+  `SUPER+,` se quedan en Noctalia; `SUPER+V` según lo que elija el usuario.
+- Deja comentarios claros de quién es dueño de cada atajo (facilita las fases
+  siguientes).
+
+### 5.4 Lock screen: volver a hypridle + hyprlock
+- `hypridle.conf`: `lock_cmd = pidof hyprlock || hyprlock` (quita `pidof noctalia`).
+- Noctalia: `lockscreen.enabled = false` y `lockscreen.lock_before_suspend = false`
+  (el usuario los tenía activados desde Ajustes → revisa el estado; si están ahí, usa
+  `noctalia msg config-set`). Así no compiten dos lockers (en Wayland solo uno puede
+  tener el *session lock*; antes ambos escuchaban la señal `Lock` de logind).
+- Tarea posterior (pregunta prioridad): **estilizar hyprlock** (`hyprlock.conf`,
+  `themes/hyprlock-*.conf`) para que se parezca al lock de Noctalia (desenfoque/tinte
+  del wallpaper, caja de login centrada, reloj, media, clima). Los colores pueden salir
+  de la paleta (§6, colores).
+
+### 5.5 `launch.sh` (`SUPER+SHIFT+R`)
+- Que reinicie **ChillPill y Noctalia**: descomenta el bloque de ChillPill y conserva el
+  de Noctalia (que ya espera a que salga antes de relanzar).
+
+### 5.6 Verificación con el usuario
+- Una sola barra (ChillPill), sin la de Noctalia.
+- Notificación de prueba: `notify-send "prueba" "hola"` → la muestra **Noctalia**, no
+  ChillPill (y no aparecen dos).
+- Volumen/brillo → OSD de Noctalia una sola vez.
+- `SUPER+SPACE` abre el launcher de ChillPill con morph; `SUPER+N` el control center de
+  Noctalia.
+- `loginctl lock-session` → aparece **solo hyprlock**.
+- Workspace especial M visible en la pastilla de ChillPill.
+
+Commit sugerido: `hypr: modo híbrido (ChillPill barra + Noctalia servicios)` y
+`noctalia: sin barra para el modo híbrido`, `chillpill: opciones para ceder
+notificaciones y OSD a Noctalia`.
+
+---
+
+## 6. Migración: pasar funciones de Noctalia a ChillPill (una por una)
+
+Por cada función: implementar en ChillPill → que el usuario la pruebe → apagarla en
+Noctalia → reasignar atajo → commit. Orden sugerido (por lo que más le importa al
+usuario):
+
+1. **Notificaciones nivel Noctalia** (prioridad #1). La base ya existe en
+   `NotificationModule.qml`. Faltan, tomando a Noctalia como referencia
+   (`[notification]` en `noctalia config export full`): historial que persista entre
+   reinicios (archivo en `~/.local/state/chillpill/`), agrupar por app, botones de acción
+   (`actionsSupported`), imagen/ícono, barra de progreso (hint `value`), urgencia,
+   reglas por app, DND con estado visible, y que **salgan de la pastilla** (morph, como
+   antes en ChillPill; el usuario lo pidió explícitamente). Al terminar:
+   Noctalia `notification.enable_daemon = false` y se reactiva el servidor de ChillPill.
+2. **Colores desde el wallpaper para todo el sistema.** Hoy Noctalia genera la paleta y
+   plantillas (`hyprland` → `~/.config/hypr/noctalia.lua`). Opciones: (a) mientras
+   Noctalia siga, una **plantilla propia de Noctalia** que escriba la paleta en un archivo
+   que ChillPill lea (revisa cómo `Theme.qml`, `share/themes/` y `scripts/set_theme.py`
+   cargan temas), para que ambos cambien juntos; (b) a largo plazo, `matugen` (u otra
+   herramienta) disparado por ChillPill al cambiar wallpaper, generando también el
+   archivo para Hyprland (mantén el contrato de `noctalia.lua`: un módulo Lua que
+   devuelve `{ colors = { primary = "rgb(...)", ... } }`, o cambia `hyprland.lua` a la
+   par).
+3. **Wallpaper**: volver a `awww` + `WallpaperSwitcher` de ChillPill (o el que el usuario
+   prefiera), integrado con (2). Al terminar: Noctalia `wallpaper.enabled = false`,
+   `awww-daemon` de vuelta en el autostart.
+4. **OSD** con el estilo de la pastilla (ChillPill ya tiene `OsdBar`/`FullscreenOsd`;
+   igualar lo que cubre Noctalia: volumen, mic, brillo, teclado, bluetooth, caffeine).
+   Al terminar: `osd.enabled = false` en Noctalia.
+5. **Control center** al nivel de Noctalia: volumen por app y micrófono (Pipewire),
+   Bluetooth y Wi‑Fi (ya hay backend propio), perfiles de energía (UPower /
+   power-profiles-daemon), luz nocturna, caffeine (inhibidor de inactividad), DND.
+6. **Portapapeles** (si quedó en Noctalia).
+7. **Agente de polkit** (`Quickshell.Services.Polkit`): la ventana de contraseña de
+   administrador. Hoy probablemente la da Noctalia (`polkit_placement` existe en su
+   config): confirma quién la provee antes de apagarla.
+8. **Plugins**: Claude Cockpit (sus scripts bash en
+   `~/.local/state/noctalia/plugins/materialized/community/claude-cockpit/`
+   — `get-claude-usage`, `live-claude-sessions`, `list-claude-sessions`… — son
+   reutilizables; licencia MIT, conserva el aviso de autoría. Solo se rehace la UI en
+   QML) y Pomodoro (o el `TimerAlarm` de ChillPill si le basta).
+9. **Ajustes**: ir agregando a `config-app/` las opciones de lo que se vaya portando.
+10. **Lock screen propio** (opcional, al final o nunca): `WlSessionLock`
+    (Quickshell.Wayland) + `Quickshell.Services.Pam`. Es sensible a seguridad: si el
+    shell se cae con la sesión bloqueada no debe quedar desbloqueada; mientras tanto
+    hyprlock funciona bien.
+
+Cuando nada dependa de Noctalia: quitar `noctalia` del autostart, de `launch.sh` y los
+atajos `noctalia msg`; la carpeta `noctalia/` de dotfiles puede archivarse.
+
+---
+
+## 7. Riesgos a vigilar
+- **Conflictos de dueño único:** notificaciones (D-Bus), session lock, bandeja del
+  sistema (StatusNotifierWatcher) y agente de polkit solo admiten **un** proveedor. Al
+  mover cada uno, apaga primero el otro.
+- **Quickshell aún es pre-1.0**: actualizaciones pueden romper APIs. Anota la versión en
+  `AGENTS.md` y actualízalo (hoy dice 0.3.0 y Arch).
+- Reasignar `M.menu`/atajos sin dejar alguno apuntando a algo apagado.
+- El estado de Noctalia (`~/.local/state/…/settings.toml`) pisa sus archivos de config.
+
+---
+
+## 8. Extra final: script único "mi shell"
+
+Cuando ChillPill esté completo (o antes si el usuario lo pide), crear un script en
+`~/dotfiles/Scripts/.config/Scripts/` (nombre a elegir con el usuario) que reemplace a
+`launch.sh` y al autostart disperso, con subcomandos tipo `start | restart | stop |
+status`:
+- arranca/reinicia **ChillPill** (con su `QML_IMPORT_PATH`), sus servicios auxiliares,
+  el **daemon de wallpaper** (awww o el que se use) restaurando el último wallpaper,
+  `hypridle`, y mientras exista, **Noctalia**;
+- espera a que cada proceso salga antes de relanzar (como hace hoy `launch.sh` con
+  Noctalia), y no deja procesos duplicados;
+- `hyprctl reload` / `pypr reload` opcionales;
+- se llama desde `autostart.lua` (start) y desde `SUPER+SHIFT+R` (restart).
+El objetivo es que la shell del usuario se maneje "como un solo programa", igual que
+Noctalia.
+
+---
+
+## 9. Referencia rápida
+
+### 9.1 Noctalia
+- `noctalia config export full` (toda la config efectiva con valores por defecto),
+  `noctalia config export` (solo la del usuario), `noctalia config validate <archivo>`.
+- `noctalia msg --help` (lista completa de comandos), `noctalia msg config-get|config-set
+  <ruta> [valor]`, `noctalia msg config-reload`, `noctalia msg panel-toggle <id>
+  [contexto]` (ids: `clipboard, control-center, launcher, polkit, session,
+  setup-wizard, tray-drawer, wallpaper`; contextos del control center: `home, media,
+  audio, monitor, system, power, network, bluetooth, weather, calendar,
+  notifications, screen-time`), `noctalia msg plugins list|enable|disable`,
+  `noctalia msg notification-show <título> <cuerpo>`.
+- Plantillas integradas: `/usr/share/noctalia/assets/templates/` (incluye `hyprland/`,
+  `kitty/`, `gtk/`, `qt/`…). Plantillas propias: sección `[theme.templates]`.
+- Plugins: Luau, API en los plugins de ejemplo de
+  `~/.local/state/noctalia/plugins/sources/{official,community}/repo` (`git ls-tree`).
+
+### 9.2 Hyprland (Lua)
+- `hyprctl dispatch 'hl.dsp.…'` (sintaxis Lua), `hyprctl repl '<lua>'`,
+  `hyprctl getoption <opción>`, `hyprctl reload`, `hyprctl configerrors`.
+
+### 9.3 Módulos de Quickshell 0.3.2 disponibles
+`Quickshell.{Io, Widgets, Wayland, Hyprland, Networking, Bluetooth, DBusMenu}` y
+`Quickshell.Services.{Notifications, Pipewire, Mpris, UPower, SystemTray, Pam, Polkit,
+Greetd}`. (En `/usr/lib64/qt6/qml/Quickshell/`.)
