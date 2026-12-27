@@ -21,7 +21,8 @@ Item {
   property real panelRadius: 0
   property real gap: 10       // between the bar and the open panel
   property real stretch: 0    // extra height of the bar while an OSD drop hangs from it
-  property real side: 0       // extra width of the bar, to the left, for the mic drop
+  property real sideLeft: 0   // extra width of the bar for the mic drop
+  property real sideRight: 0  // and for the media one
   property real unit: 1
   property color surface: "black"
   property color edge: "white"
@@ -43,14 +44,14 @@ Item {
   ShaderEffect {
     id: fx
     readonly property real pad: Math.ceil(40 * root.unit)
-    x: Math.floor(root.centerX - root.bodyWidth / 2 - root.side) - pad
+    x: Math.floor(root.centerX - root.bodyWidth / 2 - root.sideLeft) - pad
     y: Math.floor(root.y0) - pad
-    width: Math.ceil(root.bodyWidth + root.side) + pad * 2 + 1
+    width: Math.ceil(root.bodyWidth + root.sideLeft + root.sideRight) + pad * 2 + 1
     height: Math.ceil(Math.max(root.barH, root.melt > 0 ? root.dropTop + root.dropH : 0)) + pad * 2 + 1
     blending: true
 
     property vector2d size: Qt.vector2d(width, height)
-    property vector4d bar: Qt.vector4d(root.centerX - root.side / 2 - x, root.y0 - y + root.barH / 2, (root.bodyWidth + root.side) / 2, root.barH / 2)
+    property vector4d bar: Qt.vector4d(root.centerX + (root.sideRight - root.sideLeft) / 2 - x, root.y0 - y + root.barH / 2, (root.bodyWidth + root.sideLeft + root.sideRight) / 2, root.barH / 2)
     property vector4d belly: root.melt > 0
       ? Qt.vector4d(root.centerX - x, root.y0 - y + root.dropTop + root.dropH / 2, root.dropW / 2, root.dropH / 2)
       : bar

@@ -6,16 +6,6 @@ import QtQuick.Layouts
 Item {
     id: root
 
-    signal nowPlaying()
-
-    property bool _wasPlaying: false
-
-    onPlayingChanged: {
-        if (playing && !_wasPlaying)
-            nowPlaying()
-        _wasPlaying = playing
-    }
-
     property var playersList: Mpris.players.values !== undefined ? Mpris.players.values : Mpris.players
     property var activePlayer: resolveActivePlayer()
     property string lastActivePlayerDbusName: ""
@@ -92,6 +82,13 @@ Item {
     function playPause() { if (activePlayer && activePlayer.canTogglePlaying) activePlayer.togglePlaying() }
     function next() { if (activePlayer && activePlayer.canGoNext) activePlayer.next() }
     function prev() { if (activePlayer && activePlayer.canGoPrevious) activePlayer.previous() }
+
+    // a lone video has no previous or next: there, back and forward move inside it
+    readonly property bool canPrev: activePlayer ? activePlayer.canGoPrevious : false
+    readonly property bool canNext: activePlayer ? activePlayer.canGoNext : false
+    readonly property bool seeks: activePlayer !== null && !canPrev && !canNext && activePlayer.canSeek
+    function back() { if (seeks) activePlayer.seek(-10); else prev() }
+    function forward() { if (seeks) activePlayer.seek(10); else next() }
 
     onActivePlayerChanged: {
         if (activePlayer && activePlayer.dbusName)

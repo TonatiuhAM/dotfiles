@@ -22,7 +22,7 @@
     25,
     30
   ],
-  "mediaPopupDuration": 2000,
+  "mediaPopupDuration": 5000,
   "maxWorkspaces": 5,
   "notificationServer": false,
   "notificationDisplayTime": 3000,

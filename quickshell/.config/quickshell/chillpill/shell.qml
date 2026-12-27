@@ -123,17 +123,6 @@ ShellRoot {
 
   readonly property int notifMaxHeight: 97
 
-  // media player related
-  property bool mediaAutoOpened: false
-  // toggle off -> the pill never grows for the popup, even if a track changed
-  readonly property bool mediaPopupShown: Config.iNeedMediaPlayingPopup && mediaAutoOpened
-  // flipping the toggle off collapses the pill right away
-  onMediaPopupShownChanged: {
-    if (!mediaPopupShown) {
-      mediaAutoOpened = false
-      mediaPopupHideTimer.stop()
-    }
-  }
   property var visualizerValues: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   property bool cavaAvailable: false
   // the pill bar's "audioVisualizer" module draws the same spectrum, so cava has
@@ -174,6 +163,13 @@ ShellRoot {
         intersection: Intersection.Combine
         x: Math.floor(box.x - box.width * (box.dpi - 1) / 2); y: Math.floor(box.y)
         width: Math.ceil(box.width * box.dpi); height: Math.ceil(box.height * box.dpi)
+      }
+      // the media pill has buttons
+      Region {
+        intersection: Intersection.Combine
+        x: Math.floor(mediaDrop.dropLeft); y: Math.floor(box.y)
+        width: mediaDrop.out && box.visible ? Math.ceil(mediaDrop.dropW) : 0
+        height: mediaDrop.out && box.visible ? Math.ceil(mediaDrop.dropH) : 0
       }
       // top band to catch the cursor while the pill is hidden in pillOnHover
       Region {
@@ -235,7 +231,8 @@ ShellRoot {
       melt: box.melt
       unit: box.dpi
       // follows the pull of the drops that hang from the pill, like the box's own transform
-      side: micDrop.pull * box.dpi
+      sideLeft: micDrop.pull * box.dpi
+      sideRight: mediaDrop.pull * box.dpi
       stretch: osdDip.pull * box.dpi
       centerX: box.x + box.width / 2
       y0: box.y
@@ -255,6 +252,9 @@ ShellRoot {
       id: box
       anchors.top: parent.top
       anchors.horizontalCenter: parent.horizontalCenter
+      // makes room for the media pill: both stay centered together. An open panel is
+      // wider and more important, so then the bar goes back to the middle with it
+      anchors.horizontalCenterOffset: -Math.round(mediaDrop.extent / 2 * (1 - melt))
       readonly property bool revealed: !Config.pillOnHover
         || shellRoot.pillHoverActive
         || controlCenter
@@ -264,7 +264,6 @@ ShellRoot {
         || wallpaperSwitcherOpen
         || powerMenu
         || themePicker
-        || mediaPopupShown
         || (notificationModule.active && !notifFullscreenMode)
         || (activeOsd !== "")
       opacity: revealed && (!fullscreenActive && !notifFullscreenMode) ? 1 : 0
@@ -540,7 +539,6 @@ ShellRoot {
                      : (cliphistOpen && cliphistPreviewing) ? 400
                      : wallpaperSwitcherOpen ? 600
                      : cliphistOpen ? 440
-                     : mediaPopupShown ? 335
                      : 0
       readonly property real baseWidth: (notifTakesPill && !notifFullscreenMode) ? 370
         : openWidth > 0 ? openWidth
@@ -571,7 +569,6 @@ ShellRoot {
                       ? (spotlightLoader.item ? spotlightLoader.item.height + 15 : 250)
                   : wallpaperSwitcherOpen ? 308
                   : cliphistOpen ? 276
-                  : mediaPopupShown ? 94
                   : 0
 
       // the contents keep the size of the last panel while the pill absorbs it
@@ -594,7 +591,6 @@ ShellRoot {
         : themePicker ? 26
         : wallpaperSwitcherOpen ? 30
         : powerMenu ? 22
-        : mediaPopupShown ? 23
         : 20 * Config.pillScale
 
       implicitWidth: baseWidth
@@ -615,6 +611,11 @@ ShellRoot {
         Scale {
           origin.x: box.width * (1 + box.dpi) / 2
           xScale: 1 + micDrop.pull / Math.max(1, box.width)
+        },
+        // and the media one, to the right
+        Scale {
+          origin.x: box.width * (1 - box.dpi) / 2
+          xScale: 1 + mediaDrop.pull / Math.max(1, box.width)
         }
       ]
 
@@ -643,8 +644,6 @@ ShellRoot {
         onExited: box.hovered = false
 
         onClicked: (mouse) => {
-
-          if (mediaPopupShown) return
 
           // clicking outside power menu buttons closes it
           if (box.powerMenu) {
@@ -701,17 +700,14 @@ ShellRoot {
           if (mouse.button === Qt.LeftButton) {
             console.log("Left click detected, opening control center")
             box.controlCenter = !box.controlCenter
-            mediaAutoOpened = false
             box.spotlight = false
             box.wallpaperSwitcherOpen = false
             box.powerMenu = false
             box.powerMenuInitialAction = ""
-            mediaPopupHideTimer.stop()
           }
 
           if (mouse.button === Qt.MiddleButton) {
             console.log("Middle click detected, opening cliphist")
-            mediaAutoOpened = false
             box.spotlight = false
             box.wallpaperSwitcherOpen = false
             box.powerMenu = false
@@ -721,7 +717,6 @@ ShellRoot {
 
           if (mouse.button === Qt.RightButton) {
               console.log("Right click detected, opening mini dashboard")
-              mediaAutoOpened = false
               box.spotlight = false
               box.wallpaperSwitcherOpen = false
               box.powerMenu = false
@@ -946,43 +941,6 @@ ShellRoot {
             }
         }
 
-        // media popup
-        Item {
-            anchors.fill: parent
-            opacity: !notificationModule.active
-                     && !box.controlCenter
-                     && !box.cliphistOpen
-                     && !box.miniDashboard
-                     && !box.spotlight
-                     && !box.wallpaperSwitcherOpen
-                     && !box.powerMenu
-                     && !box.themePicker
-                     ? 1 : 0
-            visible: opacity > 0
-
-            Loader {
-                id: mediaPopupLoader
-                anchors.centerIn: parent
-                // stays until the pill has absorbed the panel, for the fade out
-                property bool kept: false
-                Component.onCompleted: kept = shellRoot.mediaPopupShown
-                Connections {
-                    target: shellRoot
-                    function onMediaPopupShownChanged() { if (shellRoot.mediaPopupShown) mediaPopupLoader.kept = true }
-                }
-                Connections {
-                    target: box
-                    function onMeltChanged() { if (box.melt === 0) mediaPopupLoader.kept = shellRoot.mediaPopupShown }
-                }
-                active: kept
-                asynchronous: true
-
-                sourceComponent: MediaPopup {
-                    active: shellRoot.mediaPopupShown
-                }
-            }
-        }
-
         // control center opens on left click
         Item {
           anchors.centerIn: parent
@@ -1179,7 +1137,10 @@ ShellRoot {
     // Outside the input mask on purpose: it is display only, clicks pass through
     OsdDrop {
       id: osdDrop
-      anchors.fill: parent
+      // centered in the pill, wherever it is
+      x: box.x + box.width / 2 - width / 2
+      width: parent.width
+      height: parent.height
       z: 1 // over the calendar, which is declared later
       shown: box.activeOsd !== "" && !box.controlCenter
              && !fullscreenActive && !notifFullscreenMode
@@ -1198,7 +1159,8 @@ ShellRoot {
 
       // the calendar hangs from the pill too: drip from it when it's open
       readonly property Item calendar: box.calendarShown ? calendarLoader.item : null
-      sidePull: calendar ? 0 : micDrop.pull
+      leftPull: calendar ? 0 : micDrop.pull
+      rightPull: calendar ? 0 : mediaDrop.pull
       sourceWidth: calendar ? calendar.width : box.width * box.dpi
       sourceHeight: calendar ? calendar.height : (box.panelOpen ? box.dropHeight : box.height) * box.dpi
       sourceRadius: calendar ? calendar.radius : box.radius * box.dpi
@@ -1252,6 +1214,32 @@ ShellRoot {
       sourceLeft: box.x - box.width * (box.dpi - 1) / 2 + osdDip.pull * 0.75 * box.dpi
       sourceHeight: (box.topHeight + (box.panelOpen ? 0 : osdDip.pull)) * box.dpi
       sourceRadius: box.barRadius * box.dpi
+    }
+
+    // what's playing: a small pill on the right with basic controls, see MediaDrop.qml
+    MediaDrop {
+      id: mediaDrop
+      anchors.fill: parent
+      z: 1
+      playing: Config.iNeedMediaPlayingPopup && mprisModule.playing
+      hasPlayer: Config.iNeedMediaPlayingPopup && mprisModule.hasPlayer
+      title: mprisModule.track
+      canPrev: mprisModule.canPrev
+      canNext: mprisModule.canNext
+      seeks: mprisModule.seeks
+      onPrevRequested: mprisModule.back()
+      onToggleRequested: mprisModule.playPause()
+      onNextRequested: mprisModule.forward()
+      lingerTime: Config.mediaPopupDuration
+      opacity: box.opacity
+      unit: box.dpi
+      surface: box.surface
+      shadow: Config.showShadows
+      barHeight: box.barHeight
+      sourceTop: box.y
+      sourceRight: box.x + box.width * (box.dpi + 1) / 2 - osdDip.pull * 0.75 * box.dpi
+      sourceHeight: micDrop.sourceHeight
+      sourceRadius: micDrop.sourceRadius
     }
 
     Binding {
@@ -1343,32 +1331,12 @@ ShellRoot {
     Connections {
       target: miniDashboardLoader.item
       function onToggleWeather() {
-        if (mediaPopupShown) return
         if (!weatherPopupLoader.active)
           weatherPopupLoader.active = true
         else
           weatherPopupLoader.item.shown = !weatherPopupLoader.item.shown
         box.calendarShown = false
       }
-    }
-
-    Connections {
-        target: mprisModule
-        function onNowPlaying() {
-            if (!Config.iNeedMediaPlayingPopup) return
-            if (box.controlCenter) return
-            if (!box.mediaPopup) mediaAutoOpened = true
-            mediaPopupHideTimer.restart()
-        }
-    }
-
-    Timer {
-        id: mediaPopupHideTimer
-        interval: Config.mediaPopupDuration
-        repeat: false
-        onTriggered: {
-          if (mediaAutoOpened) mediaAutoOpened = false
-        }
     }
 
     Connections {

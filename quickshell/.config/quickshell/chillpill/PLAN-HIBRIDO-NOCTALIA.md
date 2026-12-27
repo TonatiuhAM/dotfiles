@@ -203,10 +203,12 @@ tabla con el usuario antes de aplicarla**; es la propuesta por defecto.
 - Fase 0, gota del micrófono, cabecera, primer morph (barra y panel fundidos) y ajustes de
   `hibrido.toml` y `kitty.conf`: con commit y push. `7cb1efb` es la versión a la que volver si
   no convencen las gotas separadas.
-- **Paneles como gotas separadas (idea del usuario), instalado, sin commit:** la barra se
-  queda arriba y solo cambia de ancho; el panel cae de ella como una gota, se rompe el cuello
-  y queda debajo (`panelGap` en `shell.qml`). Al cerrar, la barra lo absorbe. Falta su visto
-  bueno en los paneles reales.
+- **Paneles como gotas separadas:** aprobado, con commit (`ef54edd`, sin push). La barra se
+  queda arriba y solo cambia de ancho; el panel cae de ella y queda debajo (`panelGap`).
+- **Música (`MediaDrop.qml`), instalado, sin commit:** sustituye al popup de abajo
+  (`MediaPopup.qml`, borrado). Gota fija a la derecha mientras suena algo; barra y gota quedan
+  centradas juntas (`extent`); 5 s tras pausar se absorbe (`mediaPopupDuration`). En videos
+  sin anterior/siguiente los botones mueven 10 s.
 - **Por verificar con el usuario:** cambiar de un panel a otro, abrir y cerrar rápido, y
   `loginctl lock-session` con solo hyprlock.
 - **Pendiente:** el usuario dijo que hay más cosas que mejorar en los paneles: preguntarle

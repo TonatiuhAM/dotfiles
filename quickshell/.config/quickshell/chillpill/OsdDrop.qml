@@ -23,7 +23,8 @@ Item {
   property real sourceWidth: 0
   property real sourceHeight: 0
   property real sourceRadius: 0
-  property real sidePull: 0 // the mic drop stretches the pill to the left (MicDrop.pull)
+  property real leftPull: 0  // the mic drop stretches the pill to the left (MicDrop.pull)
+  property real rightPull: 0 // and the media one to the right
   property real unit: 1 // box.dpi
   property color surface: Theme.bg
   property bool shadow: true
@@ -168,12 +169,13 @@ Item {
     blending: true
 
     readonly property real pullPx: root.pull * root.unit
-    readonly property real sidePx: root.sidePull * root.unit
+    readonly property real leftPx: root.leftPull * root.unit
+    readonly property real rightPx: root.rightPull * root.unit
     readonly property real midX: root.width / 2 - x
     property vector2d size: Qt.vector2d(width, height)
-    property vector4d source: Qt.vector4d(midX - sidePx / 2,
+    property vector4d source: Qt.vector4d(midX + (rightPx - leftPx) / 2,
       root.sourceBottom - y - root.sourceHeight / 2 + pullPx / 2,
-      root.sourceWidth / 2 - pullPx * 0.75 + sidePx / 2,
+      root.sourceWidth / 2 - pullPx * 0.75 + (leftPx + rightPx) / 2,
       root.sourceHeight / 2 + pullPx / 2)
     property vector4d drop: Qt.vector4d(root.dropX - x, root.dropY - y + root.dropH / 2, root.dropW / 2, root.dropH / 2)
     property real sourceR: root.sourceRadius

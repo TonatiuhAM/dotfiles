@@ -32,7 +32,6 @@ Item {
     buttonBgOff: box.ccButtonBgOff
     buttonFgOff: box.ccButtonFgOff
     controlCenterOpen: box.controlCenter
-    mediaAutoOpened: shellRoot.mediaPopupShown
     hasPlayer: mprisModule.hasPlayer
     playerHeight: box.ccButtonHeight
     notificationPopup: notificationModule.active
