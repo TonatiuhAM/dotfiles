@@ -1,0 +1,21 @@
+# Colores sacados del fondo de pantalla. ChillPill corre matugen cada vez que cambia
+# (quickshell/chillpill/scripts/wallpaper.sh, que también elige el tipo de paleta).
+#
+# Para dar color a otra app: agrega su plantilla en templates/ y una sección aquí
+# (https://github.com/InioX/matugen). Lo generado no se guarda en git.
+[config]
+
+# ChillPill: su tema "wallpaper" lee este archivo (Theme.qml, WallpaperPalette.js)
+[templates.chillpill]
+input_path = "./templates/chillpill.json"
+output_path = "~/.local/state/chillpill/wallpaper-colors.json"
+
+# Hyprland: borde de la ventana activa (hyprland.lua)
+[templates.hyprland]
+input_path = "./templates/hyprland.lua"
+output_path = "~/.config/hypr/wallpaper_colors.lua"
+
+# Neovim: tema "matugen" (nvim/lua/tona/config/options.lua elige entre este y catppuccin)
+[templates.nvim]
+input_path = "./templates/nvim-colors.json"
+output_path = "~/.config/matugen/generated/nvim-colors.json"

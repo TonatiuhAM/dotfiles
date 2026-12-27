@@ -1,3 +1,3 @@
-# Los colores del fondo los genera ChillPill (chillpill/share/matugen), Noctalia no escribe nada.
+# Los colores del fondo los genera ChillPill (matugen, ~/.config/matugen), Noctalia no escribe nada.
 [theme.templates]
 builtin_ids = []

@@ -20,7 +20,7 @@ Singleton {
     property string cacheDir: Quickshell.env("HOME") + "/.cache/chillpill-shell"
     property string themeDir: Quickshell.shellDir + "/share/themes"
     // "wallpaper" isn't a preset: its colors come from the wallpaper. scripts/wallpaper.sh
-    // writes them when it changes (matugen, share/matugen) and WallpaperPalette.js builds the theme
+    // writes them when it changes (matugen, ~/.config/matugen) and WallpaperPalette.js builds the theme
     readonly property string wallpaperFile: Quickshell.env("HOME") + "/.local/state/chillpill/wallpaper-colors.json"
     property bool wallpaperMissing: false // nobody has written it yet
     property string themeFile: activeTheme === "" ? ""

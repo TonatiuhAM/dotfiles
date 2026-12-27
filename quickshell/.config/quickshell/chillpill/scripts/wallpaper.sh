@@ -6,7 +6,7 @@
 #   wallpaper.sh thumbs <dir>   make the switcher's thumbnails, printing "<image>\t<thumbnail>"
 set -u
 
-here=$(dirname "$(dirname "$(readlink -f "$0")")")
+config=${XDG_CONFIG_HOME:-$HOME/.config}
 state=${XDG_STATE_HOME:-$HOME/.local/state}/chillpill
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/chillpill-shell/wallpaper-thumbs
 last=$state/last_wallpaper
@@ -28,7 +28,7 @@ colors() {
   flock 9
   [ "$1" = "$(current)" ] || return 0
   # same recipe as Noctalia's "m3-content": the most present color, kept close to the original
-  matugen image "$1" -c "$here/share/matugen/config.toml" -t scheme-content -m dark --source-color-index 0 -q
+  matugen image "$1" -t scheme-content -m dark --source-color-index 0 -q
 }
 
 thumb() {
@@ -47,9 +47,11 @@ case ${1:-} in
     [ -r "${2:-}" ] || { echo "can't read: ${2:-}" >&2; exit 1; }
     printf %s "$2" > "$last"
     colors "$2" &
-    # spreads out from the pill, at the top center
-    daemon && awww img "$2" --transition-type grow --transition-pos 0.5,0.98 \
-      --transition-duration 1.4 --transition-fps 120 --transition-bezier .3,0,.2,1
+    # the transition is set in ~/.config/awww/awww.env
+    daemon && (
+      set -a; [ -r "$config/awww/awww.env" ] && . "$config/awww/awww.env"; set +a
+      awww img "$2"
+    )
     wait ;;
   colors)
     img=${2:-$(current)}
