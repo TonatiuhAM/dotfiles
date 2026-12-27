@@ -226,20 +226,27 @@ ShellRoot {
       onTriggered: shellRoot.pillHoverActive = false
     }
 
-    // shadow under the pill, drawn as its own item so the pill itself stays
-    // unlayered (a layer would re-render it at unscaled size and blur it)
-    SoftShadow {
-      x: box.x - box.width * (box.dpi - 1) / 2
-      y: box.y
-      width: box.width * box.dpi
-      height: box.height * box.dpi
-      radius: box.radius * box.dpi
-      unit: box.dpi
+    // surface and shadow of the pill: one mass that melts from one shape into another
+    PillBody {
+      anchors.fill: parent
       opacity: box.opacity
-      visible: Config.showShadows && box.visible && opacity > 0
+      visible: box.visible
+      melt: box.melt
+      unit: box.dpi
+      // follows the pull of the drops that hang from the pill, like the box's own transform
+      readonly property real side: micDrop.pull * box.dpi
+      centerX: box.x + box.width / 2 - side / 2
+      y0: box.y
+      bodyWidth: (box.width - osdDip.pull * 1.5) * box.dpi + side
+      bodyHeight: (box.height + osdDip.pull) * box.dpi
+      bodyRadius: box.radius * box.dpi
+      barHeight: box.barHeight * box.dpi
+      surface: box.surface
+      edge: Qt.alpha(Theme.fg, 0.12) // a black shadow alone barely shows on a dark wallpaper
+      shadow: Config.showShadows
     }
 
-    // main dynamic pill bar
+    // main dynamic pill bar. See-through: PillBody draws it, this holds the contents
     Rectangle {
       id: box
       anchors.top: parent.top
@@ -258,9 +265,8 @@ ShellRoot {
         || (activeOsd !== "")
       opacity: revealed && (!fullscreenActive && !notifFullscreenMode) ? 1 : 0
 
-      // thin light edge: a black shadow alone barely shows on a dark wallpaper
-      border.width: Config.showShadows ? 1 : 0
-      border.color: Qt.alpha(Theme.fg, 0.12)
+      color: Theme.transparent
+      border.width: 0
 
       Behavior on opacity {
         NumberAnimation { duration: 220; easing.type: Easing.OutExpo }
@@ -273,6 +279,8 @@ ShellRoot {
       property var networkModule: null
       property var bluetoothModule: null
       property var clockModule: clock
+      property Item barClock: null
+      property Item barWorkspaces: null
       property var vpnModule: null
       property var dongleBatteryModule: null
 
@@ -441,16 +449,56 @@ ShellRoot {
         onTriggered: box.activeOsd = ""
       }
 
+      // --- morph: size, melt and contents move together, as one single mass ---
+      readonly property int meltTime: 520
+      readonly property int absorbTime: 430
+
+      // 0 = bar, 1 = panel. Drives the liquid shape (PillBody), the header and the contents
+      property real melt: 0
+      readonly property bool swollen: panelOpen || (notifTakesPill && !notifFullscreenMode)
+      onSwollenChanged: {
+        meltAnim.stop()
+        meltAnim.to = swollen ? 1 : 0
+        // caught halfway: only the time that's left
+        meltAnim.duration = (swollen ? meltTime : absorbTime) * Math.max(0.4, Math.abs(meltAnim.to - melt))
+        meltAnim.start()
+      }
+      NumberAnimation { id: meltAnim; target: box; property: "melt"; easing.type: Easing.InOutSine }
+
+      NumberAnimation { id: widthAnim; target: box; property: "width"; property real since: 0 }
+      NumberAnimation { id: heightAnim; target: box; property: "height"; property real since: 0 }
+
+      function reshape(anim, to) {
+        const opening = openWidth > 0
+        const elapsed = anim.running ? Date.now() - anim.since : 0
+        const late = elapsed > 50 // sooner it's still the same change, arriving in pieces
+        if (!late) anim.since = Date.now() - elapsed
+        anim.stop()
+        anim.to = to
+        if (!opening && melt === 0) {
+          // small changes of the bar itself (hover, a module that got wider)
+          anim.duration = 225
+          anim.easing.type = Easing.OutExpo
+        } else if (late) {
+          // already moving (contents that load late, a change of mind): finish on time
+          anim.duration = Math.max(300, meltTime - elapsed)
+          anim.easing.type = elapsed < meltTime * 0.4 ? Easing.InOutQuad : Easing.OutCubic
+        } else {
+          anim.duration = opening ? meltTime : absorbTime
+          anim.easing.type = Easing.BezierSpline
+          // opening goes a bit too far and settles, like something with weight
+          anim.easing.bezierCurve = opening ? [0.5, 0, 0.15, 1.06, 1, 1] : [0.5, 0, 0.2, 1, 1, 1]
+        }
+        anim.start()
+      }
+
+      onImplicitWidthChanged: reshape(widthAnim, implicitWidth)
       onImplicitHeightChanged: {
-          // follow spotlight live while typing (stacked height animations wobble); animate open/close jumps
-          heightAnim.stop()
-          if (box.spotlight && Math.abs(implicitHeight - height) < 120) {
-              height = implicitHeight
-          } else {
-              heightAnim.to = implicitHeight
-              heightAnim.duration = shellRoot.mediaPopupShown ? 650 : 550
-              heightAnim.start()
-          }
+        // follow spotlight live while typing (stacked height animations wobble)
+        if (box.spotlight && melt === 1 && !heightAnim.running && Math.abs(implicitHeight - height) < 120)
+          height = implicitHeight
+        else
+          reshape(heightAnim, implicitHeight)
       }
 
       // a notification normally takes over the pill, but never while the launcher is
@@ -478,7 +526,8 @@ ShellRoot {
       // fits its rows (42 + 6 spacing), plus header and margins; scrolls past 5 outputs
       readonly property real audioOutputPanelHeight: 54 + 48 * Math.max(1, Math.min(5, AudioOutputs.sinks.length))
 
-      readonly property real baseWidth: (notifTakesPill && !notifFullscreenMode) ? 370
+      // size of the open panel, 0 when there is none (then the pill is the bar)
+      readonly property real openWidth: notifTakesPill ? 0
                      : powerMenu ? 350
                      : controlCenter ? (wifiPanelOpen ? wifiPanelBoxWidth : bluetoothPanelOpen ? bluetoothPanelBoxWidth : audioOutputPanelOpen ? audioOutputPanelBoxWidth : ccBaseWidth)
                      : spotlight ? 328
@@ -488,10 +537,19 @@ ShellRoot {
                      : wallpaperSwitcherOpen ? 600
                      : cliphistOpen ? 440
                      : mediaPopupShown ? 335
-                     : row.implicitWidth + (12 * Config.pillScale) + (Config.pillOnHover || !hovered ? 56 : 68) * Config.pillScale
+                     : 0
+      readonly property real baseWidth: (notifTakesPill && !notifFullscreenMode) ? 370
+        : openWidth > 0 ? openWidth
+        : row.implicitWidth + (12 * Config.pillScale) + (Config.pillOnHover || !hovered ? 56 : 68) * Config.pillScale
 
-      readonly property real baseHeight: (notifTakesPill && !notifFullscreenMode) ? 60
-                  : powerMenu ? 102
+      // workspaces and clock stay on top of every panel (see PanelHeader.qml)
+      readonly property bool panelOpen: openWidth > 0
+      readonly property real headerHeight: 24 * Config.pillScale
+
+      // heights of the content, without the header
+      readonly property real baseHeight: (notifTakesPill && !notifFullscreenMode) ? 60 : openWidth > 0 ? openHeight : barHeight
+      readonly property real barHeight: (row.implicitHeight * Config.pillScale) + 10
+      readonly property real openHeight: powerMenu ? 102
                   : wifiPanelOpen ? wifiPanelHeight
                   : bluetoothPanelOpen ? bluetoothPanelHeight
                   : audioOutputPanelOpen ? audioOutputPanelHeight
@@ -505,7 +563,13 @@ ShellRoot {
                   : wallpaperSwitcherOpen ? 308
                   : cliphistOpen ? 276
                   : mediaPopupShown ? 94
-                  : (row.implicitHeight * Config.pillScale) + 10
+                  : 0
+
+      // the contents keep the size of the last panel while the pill absorbs it
+      property real panelWidth: 0
+      property real panelHeight: 0
+      onOpenWidthChanged: if (openWidth > 0) panelWidth = openWidth
+      onOpenHeightChanged: if (openHeight > 0) panelHeight = openHeight
 
       readonly property real baseRadius: notifTakesPill ? 99
         : cliphistOpen && cliphistPreviewing ? 33
@@ -525,23 +589,32 @@ ShellRoot {
         : 20 * Config.pillScale
 
       implicitWidth: baseWidth
-      implicitHeight: baseHeight
+      implicitHeight: baseHeight + (panelOpen ? headerHeight : 0)
       radius: baseRadius
       scale: dpi
       transformOrigin: Item.Top
       // gives way while the OSD drop hangs from it, and springs back (see OsdDrop.pull)
-      transform: Scale {
-        readonly property real pull: osdDrop.calendar ? 0 : osdDrop.pull
-        origin.x: box.width / 2
-        xScale: 1 - pull * 1.5 / Math.max(1, box.width)
-        yScale: 1 + pull / Math.max(1, box.height)
-      }
+      transform: [
+        Scale {
+          id: osdDip
+          readonly property real pull: osdDrop.calendar ? 0 : osdDrop.pull
+          origin.x: box.width / 2
+          xScale: 1 - pull * 1.5 / Math.max(1, box.width)
+          yScale: 1 + pull / Math.max(1, box.height)
+        },
+        // same for the mic drop, to the left: the right end (already scaled by dpi) stays put
+        Scale {
+          origin.x: box.width * (1 + box.dpi) / 2
+          xScale: 1 + micDrop.pull / Math.max(1, box.width)
+        }
+      ]
 
       Behavior on radius {
-          NumberAnimation { duration: 225; easing.type: Easing.OutExpo }
+          NumberAnimation { duration: 400; easing.type: Easing.InOutCubic }
       }
 
-      color: wifiPanelOpen || bluetoothPanelOpen || audioOutputPanelOpen ? Theme.bgD : bg
+      property color surface: wifiPanelOpen || bluetoothPanelOpen || audioOutputPanelOpen ? Theme.bgD : bg
+      Behavior on surface { ColorAnimation { duration: 250 } }
 
       onCalendarShownChanged: if (calendarLoader.item) calendarLoader.item.shown = box.calendarShown
 
@@ -551,9 +624,6 @@ ShellRoot {
               if (weatherPopupLoader.item) weatherPopupLoader.item.shown = false
           }
       }
-
-      Behavior on implicitWidth { NumberAnimation { duration: 225; easing.type: Easing.OutExpo } }
-      NumberAnimation { id: heightAnim; target: box; property: "height"; easing.type: Easing.OutExpo }
 
       MouseArea {
         anchors.fill: parent
@@ -683,376 +753,402 @@ ShellRoot {
         notif: notificationModule.current
       }
 
-      // cliphist opens on middle click
-      Item {
-        anchors.centerIn: parent
-        width: box.cliphistOpen ? box.implicitWidth - 16 : 0
-        height: box.cliphistOpen ? box.implicitHeight - 16 : 0
-        opacity: box.cliphistOpen
-                 && !notificationModule.active
-                 && !box.controlCenter
-                 && !box.powerMenu ? 1 : 0
-        visible: opacity > 0
-
-        Behavior on opacity {
-          SequentialAnimation {
-            PauseAnimation { duration: box.cliphistOpen ? 15 : 0 }
-            NumberAnimation { duration: 150; easing.type: Easing.OutExpo }
-          }
-        }
-
-        Loader {
-          id: cliphistLoader
-          anchors.fill: parent
-          active: box.cliphistOpen
-          asynchronous: true
-
-          sourceComponent: Cliphist {
-            id: cliphistPanel
-            shown: box.cliphistOpen
-            onCloseRequested: box.cliphistOpen = false
-            onPreviewToggled: (active) => box.cliphistPreviewing = active
-          }
-        }
+      PanelHeader {
+        id: panelHeader
+        anchors.fill: parent
+        open: box.panelOpen
+        melt: box.panelOpen || !box.swollen ? box.melt : 0
+        barHeight: box.barHeight
+        room: box.panelWidth
+        centerY: 16 * Config.pillScale
+        bar: row
+        barWorkspaces: box.barWorkspaces
+        barClock: box.barClock
       }
 
-      // wallpaper switcher
+      // every panel goes in here, below the header. It has its final size from the start
+      // and doesn't move with the pill: the mass uncovers it as it runs down
       Item {
-        anchors.centerIn: parent
-        width: box.implicitWidth - 28
-        height: box.wallpaperSwitcherOpen ? 280 : 0
-        opacity: box.wallpaperSwitcherOpen
-                 && !notificationModule.active
-                 && !box.controlCenter
-                 && !box.miniDashboard
-                 && !box.cliphistOpen
-                 && !box.spotlight
-                 && !box.powerMenu ? 1 : 0
-        visible: opacity > 0
+        id: panels
+        readonly property real reveal: Math.max(0, Math.min(1, (box.melt - 0.62) / 0.36))
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: box.headerHeight - 12 * (1 - reveal)
+        width: box.panelWidth
+        height: box.panelHeight
+        opacity: reveal
 
-        Behavior on opacity {
-          SequentialAnimation {
-            PauseAnimation { duration: box.wallpaperSwitcherOpen ? 15 : 0 }
-            NumberAnimation { duration: 150; easing.type: Easing.OutExpo }
-          }
-        }
-        Loader {
-          id: wallpaperLoader
-          anchors.fill: parent
-          active: box.wallpaperSwitcherOpen
-          asynchronous: true
-          sourceComponent: WallpaperSwitcher {
-            shown: box.wallpaperSwitcherOpen
-            onCloseRequested: box.wallpaperSwitcherOpen = false
-          }
-          onLoaded: item.forceActiveFocus()
-        }
-
-        Connections {
-          target: box
-          function onWallpaperSwitcherOpenChanged() {
-            if (box.wallpaperSwitcherOpen && wallpaperLoader.item)
-              wallpaperLoader.item.forceActiveFocus()
-          }
-        }
-      }
-
-      // spotlight (formerly app launcher) opens through IPC
-      Item {
+        // cliphist opens on middle click
+        Item {
           anchors.centerIn: parent
-          width: box.implicitWidth - 14
-          // height follows spotlight (shrinks with results)
-          height: spotlightLoader.item ? spotlightLoader.item.height : 388
-          opacity: box.spotlight
+          width: panels.width - 16
+          height: panels.height - 16
+          opacity: box.cliphistOpen
+                   && !notificationModule.active
                    && !box.controlCenter
-                   && !box.miniDashboard
-                   && !box.cliphistOpen
                    && !box.powerMenu ? 1 : 0
           visible: opacity > 0
 
           Behavior on opacity {
-              SequentialAnimation {
-                  PauseAnimation { duration: box.spotlight ? 15 : 0 }
-                  NumberAnimation { duration: 150; easing.type: Easing.OutExpo }
-              }
+            SequentialAnimation {
+              PauseAnimation { duration: box.cliphistOpen ? 15 : 0 }
+              NumberAnimation { duration: 150; easing.type: Easing.OutExpo }
+            }
           }
 
           Loader {
-              id: spotlightLoader
-              width: parent.width
-              anchors.horizontalCenter: parent.horizontalCenter
-              // built on the first open, then kept alive so its app cache/height persist
-              // between opens (avoids the open-time fallback -> empty -> full resize race)
-              active: box.spotlightLoaded
-              asynchronous: true
+            id: cliphistLoader
+            anchors.fill: parent
+            active: box.cliphistOpen || parent.opacity > 0
+            asynchronous: true
 
-              sourceComponent: Spotlight {
-                  shown: box.spotlight
-                  onCloseRequested: box.spotlight = false
-              }
+            sourceComponent: Cliphist {
+              id: cliphistPanel
+              shown: box.cliphistOpen
+              onCloseRequested: box.cliphistOpen = false
+              onPreviewToggled: (active) => box.cliphistPreviewing = active
+            }
           }
-      }
+        }
 
-      // power menu
-      Item {
+        // wallpaper switcher
+        Item {
           anchors.centerIn: parent
-          width: box.implicitWidth - 25
-          height: box.powerMenu ? box.implicitHeight - 18 : 0
-          opacity: box.powerMenu
+          width: panels.width - 28
+          height: 280
+          opacity: box.wallpaperSwitcherOpen
                    && !notificationModule.active
                    && !box.controlCenter
                    && !box.miniDashboard
                    && !box.cliphistOpen
                    && !box.spotlight
-                   && !box.wallpaperSwitcherOpen ? 1 : 0
+                   && !box.powerMenu ? 1 : 0
           visible: opacity > 0
 
           Behavior on opacity {
-              SequentialAnimation {
-                  PauseAnimation { duration: box.powerMenu ? 15 : 0 }
-                  NumberAnimation { duration: 150; easing.type: Easing.OutExpo }
-              }
+            SequentialAnimation {
+              PauseAnimation { duration: box.wallpaperSwitcherOpen ? 15 : 0 }
+              NumberAnimation { duration: 150; easing.type: Easing.OutExpo }
+            }
           }
-
           Loader {
-              id: powerMenuLoader
-              anchors.fill: parent
-              active: box.powerMenu
-              asynchronous: true
-
-              sourceComponent: PowerMenu {
-                  shown: box.powerMenu
-                  initialAction: box.powerMenuInitialAction
-                  onCloseRequested: {
-                      box.powerMenu = false
-                      box.powerMenuInitialAction = ""
-                  }
-              }
-              onLoaded: item.forceActiveFocus()
+            id: wallpaperLoader
+            anchors.fill: parent
+            active: box.wallpaperSwitcherOpen || parent.opacity > 0
+            asynchronous: true
+            sourceComponent: WallpaperSwitcher {
+              shown: box.wallpaperSwitcherOpen
+              onCloseRequested: box.wallpaperSwitcherOpen = false
+            }
+            onLoaded: item.forceActiveFocus()
           }
 
           Connections {
-              target: box
-              function onPowerMenuChanged() {
-                  if (box.powerMenu && powerMenuLoader.item) {
-                      powerMenuLoader.item.initialAction = box.powerMenuInitialAction
-                      powerMenuLoader.item.forceActiveFocus()
-                  } else if (!box.powerMenu) {
-                      box.powerMenuInitialAction = ""
-                  }
-              }
+            target: box
+            function onWallpaperSwitcherOpenChanged() {
+              if (box.wallpaperSwitcherOpen && wallpaperLoader.item)
+                wallpaperLoader.item.forceActiveFocus()
+            }
           }
-      }
+        }
 
-      // media popup
-      Item {
-          anchors.fill: parent
-          opacity: !notificationModule.active
-                   && !box.controlCenter
-                   && !box.cliphistOpen
-                   && !box.miniDashboard
-                   && !box.spotlight
-                   && !box.wallpaperSwitcherOpen
-                   && !box.powerMenu
-                   && !box.themePicker
-                   ? 1 : 0
+        // spotlight (formerly app launcher) opens through IPC
+        Item {
+            anchors.centerIn: parent
+            width: panels.width - 14
+            // height follows spotlight (shrinks with results)
+            height: spotlightLoader.item ? spotlightLoader.item.height : 388
+            opacity: box.spotlight
+                     && !box.controlCenter
+                     && !box.miniDashboard
+                     && !box.cliphistOpen
+                     && !box.powerMenu ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                SequentialAnimation {
+                    PauseAnimation { duration: box.spotlight ? 15 : 0 }
+                    NumberAnimation { duration: 150; easing.type: Easing.OutExpo }
+                }
+            }
+
+            Loader {
+                id: spotlightLoader
+                width: parent.width
+                anchors.horizontalCenter: parent.horizontalCenter
+                // built on the first open, then kept alive so its app cache/height persist
+                // between opens (avoids the open-time fallback -> empty -> full resize race)
+                active: box.spotlightLoaded
+                asynchronous: true
+
+                sourceComponent: Spotlight {
+                    shown: box.spotlight
+                    onCloseRequested: box.spotlight = false
+                }
+            }
+        }
+
+        // power menu
+        Item {
+            anchors.centerIn: parent
+            width: panels.width - 25
+            height: panels.height - 18
+            opacity: box.powerMenu
+                     && !notificationModule.active
+                     && !box.controlCenter
+                     && !box.miniDashboard
+                     && !box.cliphistOpen
+                     && !box.spotlight
+                     && !box.wallpaperSwitcherOpen ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                SequentialAnimation {
+                    PauseAnimation { duration: box.powerMenu ? 15 : 0 }
+                    NumberAnimation { duration: 150; easing.type: Easing.OutExpo }
+                }
+            }
+
+            Loader {
+                id: powerMenuLoader
+                anchors.fill: parent
+                active: box.powerMenu || parent.opacity > 0
+                asynchronous: true
+
+                sourceComponent: PowerMenu {
+                    shown: box.powerMenu
+                    initialAction: box.powerMenuInitialAction
+                    onCloseRequested: {
+                        box.powerMenu = false
+                        box.powerMenuInitialAction = ""
+                    }
+                }
+                onLoaded: item.forceActiveFocus()
+            }
+
+            Connections {
+                target: box
+                function onPowerMenuChanged() {
+                    if (box.powerMenu && powerMenuLoader.item) {
+                        powerMenuLoader.item.initialAction = box.powerMenuInitialAction
+                        powerMenuLoader.item.forceActiveFocus()
+                    } else if (!box.powerMenu) {
+                        box.powerMenuInitialAction = ""
+                    }
+                }
+            }
+        }
+
+        // media popup
+        Item {
+            anchors.fill: parent
+            opacity: !notificationModule.active
+                     && !box.controlCenter
+                     && !box.cliphistOpen
+                     && !box.miniDashboard
+                     && !box.spotlight
+                     && !box.wallpaperSwitcherOpen
+                     && !box.powerMenu
+                     && !box.themePicker
+                     ? 1 : 0
+            visible: opacity > 0
+
+            Loader {
+                anchors.centerIn: parent
+                active: shellRoot.mediaPopupShown || (item && item.opacity > 0)
+                asynchronous: true
+
+                sourceComponent: MediaPopup {
+                    active: shellRoot.mediaPopupShown
+                }
+            }
+        }
+
+        // control center opens on left click
+        Item {
+          anchors.centerIn: parent
+          width: panels.width - 24
+          opacity: box.controlCenter && !notificationModule.active && !box.powerMenu && !box.wifiPanelOpen && !box.bluetoothPanelOpen && !box.audioOutputPanelOpen ? 1 : 0
           visible: opacity > 0
+          height: panels.height - 25
+
+          Behavior on opacity {
+            SequentialAnimation {
+              PauseAnimation { duration: box.controlCenter ? 15 : 0 }
+              NumberAnimation { duration: 150; easing.type: Easing.OutExpo }
+            }
+          }
+
+          ControlCenterPanel {
+            id: ccPanel
+            anchors.fill: parent
+          }
+        }
+
+        // wifi panel, takes over the cc content inside the box
+        Item {
+          id: wifiPanelHost
+          anchors.centerIn: parent
+          width: Math.max(0, panels.width - 35)
+          height: Math.max(0, panels.height - 25)
+          opacity: box.wifiPanelOpen
+                   && !notificationModule.active ? 1 : 0
+          // not "opacity > 0": an invisible item cannot take focus, and the panel
+          // needs it for the escape/arrow/enter handlers
+          visible: box.wifiPanelOpen || opacity > 0
+          clip: true
+
+          Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
 
           Loader {
-              anchors.centerIn: parent
-              active: shellRoot.mediaPopupShown
-              asynchronous: true
+            id: wifiPanelLoader
+            anchors.fill: parent
+            active: box.wifiPanelLoaded
+            asynchronous: true
 
-              sourceComponent: MediaPopup {
-                  active: shellRoot.mediaPopupShown
+            sourceComponent: Component {
+              WifiPanel {
+                id: wifiPanel
+                anchors.fill: parent
+                shown: box.wifiPanelOpen
+                onCloseRequested: box.wifiPanelOpen = false
+              }
+            }
+          }
+        }
+
+        // bluetooth panel, takes over the cc content inside the box
+        Item {
+          id: bluetoothPanelHost
+          anchors.centerIn: parent
+          width: Math.max(0, panels.width - 35)
+          height: Math.max(0, panels.height - 25)
+          opacity: box.bluetoothPanelOpen
+                   && !notificationModule.active ? 1 : 0
+          // not "opacity > 0": an invisible item cannot take focus, and the panel
+          // needs it for the escape/arrow/enter handlers
+          visible: box.bluetoothPanelOpen || opacity > 0
+          clip: true
+
+          Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
+
+          Loader {
+            id: bluetoothPanelLoader
+            anchors.fill: parent
+            active: box.bluetoothPanelLoaded
+            asynchronous: true
+
+            sourceComponent: Component {
+              BluetoothPanel {
+                id: bluetoothPanel
+                anchors.fill: parent
+                shown: box.bluetoothPanelOpen
+                onCloseRequested: box.bluetoothPanelOpen = false
+              }
+            }
+          }
+        }
+
+        // audio output panel, takes over the cc content inside the box
+        Item {
+          id: audioOutputPanelHost
+          anchors.centerIn: parent
+          width: Math.max(0, panels.width - 35)
+          height: Math.max(0, panels.height - 25)
+          opacity: box.audioOutputPanelOpen
+                   && !notificationModule.active ? 1 : 0
+          // not "opacity > 0": an invisible item cannot take focus, and the panel
+          // needs it for the escape/arrow/enter handlers
+          visible: box.audioOutputPanelOpen || opacity > 0
+          clip: true
+
+          Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
+
+          Loader {
+            anchors.fill: parent
+            active: box.audioOutputPanelLoaded
+            asynchronous: true
+
+            sourceComponent: Component {
+              AudioOutputPanel {
+                anchors.fill: parent
+                shown: box.audioOutputPanelOpen
+                onCloseRequested: box.audioOutputPanelOpen = false
+              }
+            }
+          }
+        }
+
+        // mini dashboard opens on right click
+        Item {
+          anchors.centerIn: parent
+          width: panels.width - 30
+          height: panels.height - 30
+          opacity: box.miniDashboard
+                   && !notificationModule.active
+                   && !box.cliphistOpen
+                   && !box.powerMenu ? 1 : 0
+          visible: opacity > 0
+
+          Behavior on opacity {
+            SequentialAnimation {
+              PauseAnimation { duration: box.miniDashboard ? 1 : 0 }
+              NumberAnimation { duration: 300; easing.type: Easing.OutExpo }
+            }
+          }
+
+          MouseArea {
+              anchors.fill: parent
+              acceptedButtons: Qt.LeftButton | Qt.RightButton
+              onClicked: (mouse) => {
+                  if (mouse.button === Qt.RightButton)
+                      box.miniDashboard = !box.miniDashboard
               }
           }
-      }
 
-      // control center opens on left click
-      Item {
-        anchors.centerIn: parent
-        width: box.implicitWidth - 24
-        opacity: box.controlCenter && !notificationModule.active && !box.powerMenu && !box.wifiPanelOpen && !box.bluetoothPanelOpen && !box.audioOutputPanelOpen ? 1 : 0
-        visible: opacity > 0
-        height: box.controlCenter ? box.implicitHeight - 25 : 0
-
-        Behavior on opacity {
-          SequentialAnimation {
-            PauseAnimation { duration: box.controlCenter ? 15 : 0 }
-            NumberAnimation { duration: 150; easing.type: Easing.OutExpo }
-          }
-        }
-
-        ControlCenterPanel {
-          id: ccPanel
-          anchors.fill: parent
-        }
-      }
-
-      // wifi panel, takes over the cc content inside the box
-      Item {
-        id: wifiPanelHost
-        anchors.centerIn: parent
-        width: Math.max(0, box.width - 35)
-        height: box.wifiPanelOpen ? Math.max(0, box.height - 25) : 0
-        opacity: box.wifiPanelOpen
-                 && !notificationModule.active ? 1 : 0
-        // not "opacity > 0": an invisible item cannot take focus, and the panel
-        // needs it for the escape/arrow/enter handlers
-        visible: box.wifiPanelOpen
-        clip: true
-
-        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
-
-        Loader {
-          id: wifiPanelLoader
-          anchors.fill: parent
-          active: box.wifiPanelLoaded
-          asynchronous: true
-
-          sourceComponent: Component {
-            WifiPanel {
-              id: wifiPanel
-              anchors.fill: parent
-              shown: box.wifiPanelOpen
-              onCloseRequested: box.wifiPanelOpen = false
-            }
-          }
-        }
-      }
-
-      // bluetooth panel, takes over the cc content inside the box
-      Item {
-        id: bluetoothPanelHost
-        anchors.centerIn: parent
-        width: Math.max(0, box.width - 35)
-        height: box.bluetoothPanelOpen ? Math.max(0, box.height - 25) : 0
-        opacity: box.bluetoothPanelOpen
-                 && !notificationModule.active ? 1 : 0
-        // not "opacity > 0": an invisible item cannot take focus, and the panel
-        // needs it for the escape/arrow/enter handlers
-        visible: box.bluetoothPanelOpen
-        clip: true
-
-        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
-
-        Loader {
-          id: bluetoothPanelLoader
-          anchors.fill: parent
-          active: box.bluetoothPanelLoaded
-          asynchronous: true
-
-          sourceComponent: Component {
-            BluetoothPanel {
-              id: bluetoothPanel
-              anchors.fill: parent
-              shown: box.bluetoothPanelOpen
-              onCloseRequested: box.bluetoothPanelOpen = false
-            }
-          }
-        }
-      }
-
-      // audio output panel, takes over the cc content inside the box
-      Item {
-        id: audioOutputPanelHost
-        anchors.centerIn: parent
-        width: Math.max(0, box.width - 35)
-        height: box.audioOutputPanelOpen ? Math.max(0, box.height - 25) : 0
-        opacity: box.audioOutputPanelOpen
-                 && !notificationModule.active ? 1 : 0
-        // not "opacity > 0": an invisible item cannot take focus, and the panel
-        // needs it for the escape/arrow/enter handlers
-        visible: box.audioOutputPanelOpen
-        clip: true
-
-        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
-
-        Loader {
-          anchors.fill: parent
-          active: box.audioOutputPanelLoaded
-          asynchronous: true
-
-          sourceComponent: Component {
-            AudioOutputPanel {
-              anchors.fill: parent
-              shown: box.audioOutputPanelOpen
-              onCloseRequested: box.audioOutputPanelOpen = false
-            }
-          }
-        }
-      }
-
-      // mini dashboard opens on right click
-      Item {
-        anchors.centerIn: parent
-        width: box.implicitWidth - 30
-        height: box.miniDashboard ? box.implicitHeight - 30 : 0  // don't fight the animation
-        opacity: box.miniDashboard
-                 && !notificationModule.active
-                 && !box.cliphistOpen
-                 && !box.powerMenu ? 1 : 0
-        visible: opacity > 0
-
-        Behavior on opacity {
-          SequentialAnimation {
-            PauseAnimation { duration: box.miniDashboard ? 1 : 0 }
-            NumberAnimation { duration: 300; easing.type: Easing.OutExpo }
-          }
-        }
-
-        MouseArea {
+          // only exists while the mini dashboard is open
+          Loader {
+            id: miniDashboardLoader
             anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: (mouse) => {
-                if (mouse.button === Qt.RightButton)
-                    box.miniDashboard = !box.miniDashboard
-            }
-        }
+            active: box.miniDashboard || parent.opacity > 0
+            asynchronous: true
 
-        // only exists while the mini dashboard is open
-        Loader {
-          id: miniDashboardLoader
-          anchors.fill: parent
-          active: box.miniDashboard
-          asynchronous: true
-
-          sourceComponent: MiniDashboard {}
-        }
-      }
-
-      // theme picker pill state
-      Item {
-        id: themePickerItem
-        anchors.centerIn: parent
-        width: box.implicitWidth - 30
-        height: box.themePicker ? box.implicitHeight - 30 : 0
-        opacity: box.themePicker
-                 && !notificationModule.active ? 1 : 0
-        visible: opacity > 0
-
-        Behavior on opacity {
-          SequentialAnimation {
-            PauseAnimation { duration: box.themePicker ? 1 : 0 }
-            NumberAnimation { duration: 300; easing.type: Easing.OutExpo }
+            sourceComponent: MiniDashboard {}
           }
         }
 
-        Loader {
-          id: themePickerLoader
-          anchors.fill: parent
-          active: box.themePicker
-          asynchronous: true
-          sourceComponent: ThemePicker {}
-        }
+        // theme picker pill state
+        Item {
+          id: themePickerItem
+          anchors.centerIn: parent
+          width: panels.width - 30
+          height: panels.height - 30
+          opacity: box.themePicker
+                   && !notificationModule.active ? 1 : 0
+          visible: opacity > 0
 
-        Connections {
-          target: themePickerLoader.item
-          function onCloseRequested() { box.themePicker = false }
-          function onApplyRequested(name) { Theme.applyTheme(name); box.themePicker = false }
+          Behavior on opacity {
+            SequentialAnimation {
+              PauseAnimation { duration: box.themePicker ? 1 : 0 }
+              NumberAnimation { duration: 300; easing.type: Easing.OutExpo }
+            }
+          }
+
+          Loader {
+            id: themePickerLoader
+            anchors.fill: parent
+            active: box.themePicker || parent.opacity > 0
+            asynchronous: true
+            sourceComponent: ThemePicker {}
+          }
+
+          Connections {
+            target: themePickerLoader.item
+            function onCloseRequested() { box.themePicker = false }
+            function onApplyRequested(name) { Theme.applyTheme(name); box.themePicker = false }
+          }
         }
       }
+
       SystemClock {
         id: clock
         precision: SystemClock.Minutes
@@ -1068,7 +1164,7 @@ ShellRoot {
       shown: box.activeOsd !== "" && !box.controlCenter
              && !fullscreenActive && !notifFullscreenMode
       unit: box.dpi
-      surface: box.color
+      surface: box.surface
       shadow: Config.showShadows
 
       // the volume icon leaves the bar and becomes the OSD's icon. Only while the bar is
@@ -1082,6 +1178,7 @@ ShellRoot {
 
       // the calendar hangs from the pill too: drip from it when it's open
       readonly property Item calendar: box.calendarShown ? calendarLoader.item : null
+      sidePull: calendar ? 0 : micDrop.pull
       sourceWidth: calendar ? calendar.width : box.width * box.dpi
       sourceHeight: calendar ? calendar.height : box.height * box.dpi
       sourceRadius: calendar ? calendar.radius : box.radius * box.dpi
@@ -1120,6 +1217,23 @@ ShellRoot {
       }
     }
 
+    // microphone in use: a drop on the left of the pill, see MicDrop.qml. Display only too
+    MicDrop {
+      id: micDrop
+      anchors.fill: parent
+      z: 1
+      active: Config.micIndicator && micUsage.active
+      opacity: box.opacity // hides along with the pill (fullscreen, pillOnHover)
+      unit: box.dpi
+      surface: box.surface
+      shadow: Config.showShadows
+      barHeight: box.barHeight
+      sourceTop: box.y
+      sourceLeft: box.x - box.width * (box.dpi - 1) / 2 + osdDip.pull * 0.75 * box.dpi
+      sourceHeight: (box.height + osdDip.pull) * box.dpi
+      sourceRadius: box.radius * box.dpi
+    }
+
     Binding {
       when: box.volumeModule !== null
       target: box.volumeModule
@@ -1156,7 +1270,7 @@ ShellRoot {
       Rectangle {
         anchors.fill: parent
         radius: height / 2
-        color: box.color
+        color: box.surface
       }
 
       NotificationPopup {
@@ -1254,6 +1368,8 @@ ShellRoot {
   CountdownModule { id: countdownModule; visible: false }
 
   TimerAlarm { id: timerAlarm }
+
+  MicUsage { id: micUsage }
 
   // only one process can own org.freedesktop.Notifications. Off = another daemon
   // (Noctalia) shows them. Turning it off needs a restart to release the name

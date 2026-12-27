@@ -23,6 +23,7 @@ Item {
   property real sourceWidth: 0
   property real sourceHeight: 0
   property real sourceRadius: 0
+  property real sidePull: 0 // the mic drop stretches the pill to the left (MicDrop.pull)
   property real unit: 1 // box.dpi
   property color surface: Theme.bg
   property bool shadow: true
@@ -167,17 +168,19 @@ Item {
     blending: true
 
     readonly property real pullPx: root.pull * root.unit
+    readonly property real sidePx: root.sidePull * root.unit
     readonly property real midX: root.width / 2 - x
     property vector2d size: Qt.vector2d(width, height)
-    property vector4d source: Qt.vector4d(midX,
+    property vector4d source: Qt.vector4d(midX - sidePx / 2,
       root.sourceBottom - y - root.sourceHeight / 2 + pullPx / 2,
-      root.sourceWidth / 2 - pullPx * 0.75,
+      root.sourceWidth / 2 - pullPx * 0.75 + sidePx / 2,
       root.sourceHeight / 2 + pullPx / 2)
     property vector4d drop: Qt.vector4d(root.dropX - x, root.dropY - y + root.dropH / 2, root.dropW / 2, root.dropH / 2)
     property real sourceR: root.sourceRadius
     property real dropR: root.dropH / 2
     property real bond: 46 * root.unit * root.bond
     property real unit: root.unit
+    property real rim: root.shadow ? root.unit : 0
     property real shadow: root.shadow ? Math.max(0, Math.min(1, root.spread)) : 0
     property color surface: root.surface
     property color edge: root.shadow ? Qt.alpha(Theme.fg, 0.12) : "transparent"

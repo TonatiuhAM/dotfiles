@@ -28,7 +28,7 @@ Item {
     signal closeRequested()
     signal previewToggled(bool active)
 
-    visible: shown
+    visible: shown || opacity > 0 // stays for the fade out
     opacity: shown ? 1 : 0
     Behavior on opacity { NumberAnimation { duration: 180 } }
     scale: shown ? 1 : 0.96

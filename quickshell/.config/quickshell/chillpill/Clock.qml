@@ -5,6 +5,7 @@ import QtQuick
 Text {
   id: clockText
 
+  property bool showDate: true
   property string todayEvent: ""
   property string fontFamily: Theme.fontFamily
 
@@ -39,7 +40,7 @@ Text {
     return dayNames[d.getDay()] + " " + d.getDate() + " " + monthNames[d.getMonth()]
   }
 
-  text: Qt.formatDateTime(clock.date, Config.clockFormat) + "  " + shortDate(clock.date)
+  text: Qt.formatDateTime(clock.date, Config.clockFormat) + (showDate ? "  " + shortDate(clock.date) : "")
   color: Theme.fg
 
   font {

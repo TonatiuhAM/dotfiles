@@ -14,6 +14,7 @@ layout(std140, binding = 0) uniform buf {
   float dropR;
   float shadow;     // 0..1
   float unit;
+  float rim;        // width of the light edge
   vec2 size;
   vec4 source;      // center x, center y, half width, half height
   vec4 drop;
@@ -39,20 +40,23 @@ void main() {
   float dDrop = roundBox(p, drop, dropR);
   float d = fuse(dSource, dDrop, bond);
 
-  float body = clamp(0.5 - d, 0.0, 1.0);
-  // light edge, 1px inside the fused outline
-  float rim = body * clamp(d + 1.5, 0.0, 1.0);
-  vec4 col = surface * body;
-  col = col * (1.0 - edge.a * rim) + edge * rim;
+  // the fused field is flatter around the neck: normalize it to keep the edge sharp
+  float px = max(fwidth(d), 0.15);
+  float body = clamp(0.5 - d / px, 0.0, 1.0);
+  float fill = clamp(0.5 - (d + rim) / px, 0.0, 1.0);
+  // see-through light edge, like the border of the main pill's Rectangle
+  vec4 col = surface * fill + edge * (body - fill);
 
   // shadow of the drop, pushed down
   float dShadow = roundBox(p - vec2(0.0, 6.0 * unit), drop, dropR);
   float s = 1.0 - smoothstep(-8.0 * unit, 16.0 * unit, dShadow);
   col += vec4(0.0, 0.0, 0.0, s * s * 0.5 * shadow) * (1.0 - col.a);
 
-  // this is drawn on top of the real pill: leave its inside alone and only repaint
-  // its outline, so no line is left between the pill and the liquid
-  col *= clamp(dSource + 2.5, 0.0, 1.0);
+  // this is drawn on top of the real pill: leave its inside alone, and repaint its
+  // outline only where the liquid changes it, so no line is left between them
+  float outside = clamp(dSource + 0.5, 0.0, 1.0);
+  float touched = clamp((dSource - d) * 4.0, 0.0, 1.0) * clamp(dSource + 3.5, 0.0, 1.0);
+  col *= max(outside, touched);
 
   fragColor = col * qt_Opacity;
 }

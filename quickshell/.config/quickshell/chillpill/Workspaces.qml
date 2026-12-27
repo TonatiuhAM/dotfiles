@@ -5,9 +5,22 @@ import QtQuick
 import QtQuick.Layouts
 
 RowLayout {
+  id: wsRow
   Layout.fillWidth: false
   spacing: 4 * Config.paddingScale
- 
+
+  // compact: only the workspaces in use (or focused), filled up to 3 with the first free
+  // ones. The rest shrink away, and grow back when it is turned off
+  property bool compact: false
+  readonly property var compactIds: {
+    const focused = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 0
+    const ids = Hyprland.workspaces.values.map(w => w.id).filter(id => id > 0)
+    if (focused > 0 && !ids.includes(focused)) ids.push(focused)
+    for (let id = 1; ids.length < 3; id++)
+      if (!ids.includes(id)) ids.push(id)
+    return ids.sort((a, b) => a - b)
+  }
+
   Repeater {
     // Show workspaces dynamically, ignore maxWorkspaces if active workspaces are more than maxWorkspaces 
     model: Math.max(Config.maxWorkspaces, Hyprland.workspaces.values.reduce((max, w) => Math.max(max, w.id), 0))
@@ -16,14 +29,20 @@ RowLayout {
       id: wsButton
 
       required property int index
-      property var ws: Hyprland.workspaces.values.find(w => w.id === index + 1)
-      property bool isActive: Hyprland.focusedWorkspace?.id === (index + 1)
+      readonly property int wsId: index + 1
+      property var ws: Hyprland.workspaces.values.find(w => w.id === wsId)
+      property bool isActive: Hyprland.focusedWorkspace?.id === wsId
       property string activeBg: Theme.wsActiveBg
       property string inactiveBg: Theme.wsInactiveBg
 
       // square pill showing only the workspace number
-      Layout.preferredWidth: 17.5 * Config.pillScale
-      Layout.preferredHeight: Layout.preferredWidth
+      property real presence: !compact || compactIds.includes(wsId) ? 1 : 0
+      Behavior on presence { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+      visible: presence > 0
+      opacity: presence
+      Layout.preferredWidth: 17.5 * Config.pillScale * presence
+      Layout.preferredHeight: 17.5 * Config.pillScale
+      Layout.rightMargin: -wsRow.spacing * (1 - presence) // takes its gap along
       radius: 8 * Config.pillScale
       color: isActive ? activeBg : (ws ? inactiveBg : Theme.transparent)
 
@@ -32,7 +51,7 @@ RowLayout {
 
       Text {
         anchors.centerIn: parent
-        text: wsButton.index + 1
+        text: wsButton.wsId
         color: wsButton.isActive ? Theme.wsActiveFg : Theme.wsInactiveFg
         font {
           family: Theme.fontFamily
@@ -44,7 +63,7 @@ RowLayout {
       // clickable text buttons
       MouseArea {
         anchors.fill: parent
-        onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + (wsButton.index + 1 + "})"))
+        onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + (wsButton.wsId + "})"))
         cursorShape: Qt.PointingHandCursor
       }
     }

@@ -3,17 +3,12 @@ import QtQuick
 
 Row {
   id: row
-  anchors.centerIn: parent
+  // not centered in the pill: it has to stay up there when the pill grows into a panel
+  anchors.horizontalCenter: parent.horizontalCenter
+  y: (box.barHeight - height) / 2
   spacing: 13 * Config.pillScale
-  opacity: !box.cliphistOpen
-           && !notificationModule.active
-           && !mediaAutoOpened
-           && !box.controlCenter
-           && !box.miniDashboard
-           && !box.powerMenu
-           && !box.wallpaperSwitcherOpen
-           && !box.themePicker
-           && !box.spotlight ? 1 : 0
+  // comes back when the panel is almost absorbed
+  opacity: !box.panelOpen && !notificationModule.active && box.melt < 0.35 ? 1 : 0
   visible: opacity > 0
 
   Behavior on opacity { NumberAnimation { duration: 100 } }
@@ -45,6 +40,8 @@ Row {
       anchors.verticalCenter: parent.verticalCenter
       implicitWidth: moduleLoader.implicitWidth
       implicitHeight: moduleLoader.implicitHeight
+      // these two are travelling, see PanelHeader.qml
+      opacity: panelHeader.flying && (modelData === "workspaces" || modelData === "clock") ? 0 : 1
 
       // pillModules entries can be a module name ('clock') or a waybar-style
       // custom module object ({ "run": "...", ... }) handled by CustomBarModule.qml
@@ -84,7 +81,8 @@ Row {
             case "network":   box.networkModule = item; break
             case "bluetooth": box.bluetoothModule = item; break
             case "audioOutput": item.panelToggleRequested.connect(box.toggleAudioOutputPanel); break
-            case "clock":     box.clockModule = item; break
+            case "clock":     box.clockModule = item; box.barClock = item; break
+            case "workspaces": box.barWorkspaces = item; break
             case "vpn":       box.vpnModule = item; break
             case "dongleBattery": box.dongleBatteryModule = item; break
           }

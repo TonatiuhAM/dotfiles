@@ -29,6 +29,7 @@
   "maxNotificationsInStack": 20,
   "screenLockAppCommand": "pidof hyprlock || hyprlock",
   "osdDuration": 1400,
+  "micIndicator": true,
   "weatherLocation": "Mexico City",
   "weatherUnits": "metric",
   "weatherRefreshInterval": 3600000,
