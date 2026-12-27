@@ -8,6 +8,9 @@ PanelWindow {
 
   default property alias content: cardRow.children
   property alias extra: extraHolder.data
+  readonly property alias card: cardBg
+
+  signal cardClicked()
 
   Item {
     id: extraHolder
@@ -93,6 +96,11 @@ PanelWindow {
     // follows the faster fade curve: full size while still travelling
     scale: 0.88 + 0.12 * root.fade
     transformOrigin: Item.Top
+
+    MouseArea {
+      anchors.fill: parent
+      onClicked: root.cardClicked()
+    }
 
     RowLayout {
       id: cardRow

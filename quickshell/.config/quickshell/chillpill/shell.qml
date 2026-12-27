@@ -419,7 +419,8 @@ ShellRoot {
       property string accent: Theme.accent
 
       // control center UI
-      property real ccButtonWidth: 85.3
+      // 5 buttons + 4 gaps of 5 fill the cc row (356)
+      property real ccButtonWidth: 67.2
       property int ccButtonHeight: 35
       property int ccButtonRadius: 10
       property string ccButtonBgOff: Theme.bg2
@@ -432,7 +433,7 @@ ShellRoot {
       property int sliderHitSlop: sliderHeight * 2
       property int mprisControlsIconSize: 20
 
-      property string activeOsd: "" // volume, brightness, timer, battery
+      property string activeOsd: "" // volume, brightness, battery
 
       Timer {
         id: osdHideTimer
@@ -477,7 +478,6 @@ ShellRoot {
       readonly property real audioOutputPanelHeight: 54 + 48 * Math.max(1, Math.min(5, AudioOutputs.sinks.length))
 
       readonly property real baseWidth: activeOsd === "battery" ? osdWidth
-                     : activeOsd === "timer" ? osdWidth
                      : activeOsd === "volume" ? osdWidth
                      : activeOsd === "brightness" ? osdWidth
                      : (notifTakesPill && !notifFullscreenMode) ? 370
@@ -493,7 +493,6 @@ ShellRoot {
                      : row.implicitWidth + (12 * Config.pillScale) + (Config.pillOnHover || !hovered ? 56 : 68) * Config.pillScale
 
       readonly property real baseHeight: activeOsd === "battery" ? osdHeight
-                  : activeOsd === "timer" ? osdHeight
                   : activeOsd === "volume" ? osdHeight
                   : activeOsd === "brightness" ? osdHeight
                   : (notifTakesPill && !notifFullscreenMode) ? 60
@@ -704,16 +703,6 @@ ShellRoot {
         valueText: box.charging ? "Charging" : "Charging stopped"
         barWidth: 0
         spacing: 5 // gap between battery icon and text
-      }
-
-      // timer end
-      OsdBar {
-        active: box.activeOsd === "timer"
-        icon: String.fromCodePoint(0xf1ad1)
-        iconColor: Theme.timerFg
-        valueText: "Timer finished"
-        barWidth: 0
-        spacing: 5
       }
 
       // notification
@@ -1223,9 +1212,11 @@ ShellRoot {
     Connections {
       target: countdownModule
       function onTimerFinished() {
-        if (!box.controlCenter) box.activeOsd = "timer"
-        osdHideTimer.interval = 2500
-        osdHideTimer.restart()
+        timerAlarm.ring()
+      }
+      // starting another countdown also silences the alarm
+      function onRunningChanged() {
+        if (countdownModule.running) timerAlarm.dismiss()
       }
     }
   }
@@ -1233,6 +1224,8 @@ ShellRoot {
   MprisModule { id: mprisModule; visible: false }
 
   CountdownModule { id: countdownModule; visible: false }
+
+  TimerAlarm { id: timerAlarm }
 
   NotificationServer {
     id: notifServer

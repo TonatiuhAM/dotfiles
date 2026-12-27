@@ -17,10 +17,9 @@
   "textFontFamily": "SFMono Nerd Font",
   "nerdFontFamily": "SFMono Nerd Font",
   "timerPresets": [
-    1,
     5,
-    10,
     15,
+    25,
     30
   ],
   "mediaPopupDuration": 2000,
