@@ -3,25 +3,31 @@ import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import QtQuick
 
-// system tray row (background services: discord, nextcloud, etc.) shown at the
-// very bottom of the control center. Ported from simple-catppuccin/simple-bar/bar/Tray.qml
+// system tray (background services: discord, nextcloud, etc.): a strip of its own at the
+// bottom of the control center. Ported from simple-catppuccin/simple-bar/bar/Tray.qml
 Item {
   id: root
 
   // window used to anchor the native tray menus (right click)
   required property var hostWindow
   property real iconSize: 18
-  property real rowHeight: 28
+  property real rowHeight: 38
 
   readonly property bool hasItems: SystemTray.items.values.length > 0
 
   implicitHeight: hasItems ? rowHeight : 0
   visible: hasItems
 
+  Rectangle {
+    anchors.fill: parent
+    radius: 14
+    color: Theme.bg2
+  }
+
   Row {
     id: trayRow
     anchors.centerIn: parent
-    spacing: 10
+    spacing: 16
 
     Repeater {
       model: SystemTray.items

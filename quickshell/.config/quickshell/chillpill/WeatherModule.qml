@@ -40,6 +40,19 @@ Singleton {
     iconColor: day.iconColor
   }))
 
+  // the condition in a couple of words, wttr.in only has it in English
+  readonly property string summary: {
+    const c = parseInt(weatherCode)
+    if (c === 113) return "Despejado"
+    if (c === 116) return "Algo nublado"
+    if (c === 119 || c === 122) return "Nublado"
+    if ([143, 248, 260].includes(c)) return "Niebla"
+    if ([200, 386, 389, 392, 395].includes(c)) return "Tormenta"
+    if ([182, 185, 281, 284, 311, 314, 317, 320, 350, 362, 365, 374, 377].includes(c)) return "Aguanieve"
+    if ([179, 227, 230, 323, 326, 329, 332, 335, 338, 368, 371].includes(c)) return "Nieve"
+    return isNaN(c) ? condition : "Lluvia"
+  }
+
   // picks the metric or imperial variant of an API field
   function pick(metricValue, imperialValue) {
     const n = parseFloat(isMetric ? metricValue : imperialValue)

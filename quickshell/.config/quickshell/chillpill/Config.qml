@@ -13,7 +13,6 @@ Singleton {
     // fallback values
     JsonAdapter {
       id: adapter
-      property string displayPicture: Quickshell.env("HOME") + "/.pfp.png"
       property string clockFormat: "hh:mm"
       property bool clockShowDate: true // short date next to the time
       property string theme: ""
@@ -23,7 +22,6 @@ Singleton {
       property string nerdFontFamily: "SFMono Nerd Font"
       property list<int> timerPresets: [1, 5, 10, 15, 30]
       property int mediaPopupDuration: 3000
-      property int maxWorkspaces: 5
       // false = another daemon (Noctalia) owns the notifications. The fallback is false
       // so the bus name isn't grabbed for a moment before config.jsonc loads
       property bool notificationServer: false
@@ -77,7 +75,6 @@ Singleton {
     }
   }
 
-  readonly property alias displayPicture: adapter.displayPicture
   readonly property alias clockFormat: adapter.clockFormat
   readonly property alias clockShowDate: adapter.clockShowDate
   readonly property alias theme: adapter.theme
@@ -87,7 +84,6 @@ Singleton {
   readonly property alias nerdFontFamily: adapter.nerdFontFamily
   readonly property alias timerPresets: adapter.timerPresets
   readonly property alias mediaPopupDuration: adapter.mediaPopupDuration
-  readonly property alias maxWorkspaces: adapter.maxWorkspaces
   readonly property alias notificationServer: adapter.notificationServer
   readonly property alias notificationDisplayTime: adapter.notificationDisplayTime
   readonly property alias maxNotificationsInStack: adapter.maxNotificationsInStack

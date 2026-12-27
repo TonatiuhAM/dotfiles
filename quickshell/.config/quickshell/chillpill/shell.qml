@@ -21,73 +21,74 @@ ShellRoot {
 
   IpcHandler {
       target: "cliphist"
-      function toggle(): void { box.controlCenter = false; box.miniDashboard = false; box.cliphistOpen = !box.cliphistOpen; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.themePicker = false }
-      function show(): void { box.controlCenter = false; box.miniDashboard = false; box.cliphistOpen = true; box.powerMenu = false; }
+      function toggle(): void { box.controlCenter = false; box.cliphistOpen = !box.cliphistOpen; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.themePicker = false }
+      function show(): void { box.controlCenter = false; box.cliphistOpen = true; box.powerMenu = false; }
       function hide(): void { box.cliphistOpen = false }
   }
 
   IpcHandler {
       target: "controlCenter"
-      function toggle(): void { box.controlCenter = !box.controlCenter; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.themePicker = false }
-      function show(): void { box.controlCenter = true; box.miniDashboard = false; box.cliphistOpen = false; box.powerMenu = false; }
+      function toggle(): void { box.controlCenter = !box.controlCenter; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.themePicker = false }
+      function show(): void { box.controlCenter = true; box.cliphistOpen = false; box.powerMenu = false; }
       function hide(): void { box.controlCenter = false }
   }
 
   IpcHandler {
-      target: "miniDashboard"
-      function toggle(): void { box.controlCenter = false; box.miniDashboard = !box.miniDashboard; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.themePicker = false }
-      function show(): void { box.controlCenter = false; box.miniDashboard = true; box.cliphistOpen = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; }
-      function hide(): void { box.miniDashboard = false }
+      target: "notifications"
+      function toggle(): void { box.notificationsOpen = !box.notificationsOpen }
+      function show(): void { box.notificationsOpen = true }
+      function hide(): void { box.notificationsOpen = false }
+      function dnd(): void { notificationModule.dndEnabled = !notificationModule.dndEnabled }
   }
 
   // alias for spotlight
   IpcHandler {
     target: "appLauncher"
-    function toggle(): void { box.controlCenter = false; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = !box.spotlight; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.themePicker = false }
-    function show(): void { box.controlCenter = false; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = true; box.powerMenu = false; }
+    function toggle(): void { box.controlCenter = false; box.cliphistOpen = false; box.spotlight = !box.spotlight; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.themePicker = false }
+    function show(): void { box.controlCenter = false; box.cliphistOpen = false; box.spotlight = true; box.powerMenu = false; }
     function hide(): void { box.spotlight = false; box.wallpaperSwitcherOpen = false }
   }
 
   IpcHandler {
     target: "theme"
-    function toggle(): void { box.themePicker = !box.themePicker; box.controlCenter = false; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false }
-    function show(): void { box.themePicker = true; box.controlCenter = false; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false }
+    function toggle(): void { box.themePicker = !box.themePicker; box.controlCenter = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false }
+    function show(): void { box.themePicker = true; box.controlCenter = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false }
     function hide(): void { box.themePicker = false }
     function apply(name: string): void { Theme.applyTheme(name) }
   }
 
   IpcHandler {
     target: "spotlight"
-    function toggle(): void { box.controlCenter = false; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = !box.spotlight; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.themePicker = false }
-    function show(): void { box.controlCenter = false; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = true; box.powerMenu = false; }
+    function toggle(): void { box.controlCenter = false; box.cliphistOpen = false; box.spotlight = !box.spotlight; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.themePicker = false }
+    function show(): void { box.controlCenter = false; box.cliphistOpen = false; box.spotlight = true; box.powerMenu = false; }
     function hide(): void { box.spotlight = false; box.wallpaperSwitcherOpen = false }
   }
 
   IpcHandler {
     target: "wallpaperSwitcher"
-    function toggle(): void { box.controlCenter = false; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = !box.wallpaperSwitcherOpen; box.powerMenu = false; box.themePicker = false }
-    function show(): void { box.controlCenter = false; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = true; box.powerMenu = false; }
+    function toggle(): void { box.controlCenter = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = !box.wallpaperSwitcherOpen; box.powerMenu = false; box.themePicker = false }
+    function show(): void { box.controlCenter = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = true; box.powerMenu = false; }
     function hide(): void { box.spotlight = false; box.wallpaperSwitcherOpen = false }
   }
 
   IpcHandler {
     target: "powerMenu"
-    function toggle(): void { box.controlCenter = false; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = !box.powerMenu; if (!box.powerMenu) box.powerMenuInitialAction = ""; box.themePicker = false }
-    function show(): void { box.controlCenter = false; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = true }
+    function toggle(): void { box.controlCenter = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = !box.powerMenu; if (!box.powerMenu) box.powerMenuInitialAction = ""; box.themePicker = false }
+    function show(): void { box.controlCenter = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = true }
     function hide(): void { box.powerMenu = false; box.powerMenuInitialAction = "" }
   }
 
   IpcHandler {
     target: "wifiState"
-    function toggle(): void { box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.bluetoothPanelOpen = false; box.wifiPanelOpen = !box.wifiPanelOpen; box.controlCenter = box.wifiPanelOpen; box.themePicker = false }
-    function show(): void { box.controlCenter = true; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.bluetoothPanelOpen = false; box.wifiPanelOpen = true }
+    function toggle(): void { box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.bluetoothPanelOpen = false; box.wifiPanelOpen = !box.wifiPanelOpen; box.controlCenter = box.wifiPanelOpen; box.themePicker = false }
+    function show(): void { box.controlCenter = true; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.bluetoothPanelOpen = false; box.wifiPanelOpen = true }
     function hide(): void { box.powerMenu = false; box.wifiPanelOpen = false }
   }
 
   IpcHandler {
     target: "bluetoothState"
-    function toggle(): void { box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.wifiPanelOpen = false; box.bluetoothPanelOpen = !box.bluetoothPanelOpen; box.controlCenter = box.bluetoothPanelOpen; box.themePicker = false }
-    function show(): void { box.controlCenter = true; box.miniDashboard = false; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.wifiPanelOpen = false; box.bluetoothPanelOpen = true }
+    function toggle(): void { box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.wifiPanelOpen = false; box.bluetoothPanelOpen = !box.bluetoothPanelOpen; box.controlCenter = box.bluetoothPanelOpen; box.themePicker = false }
+    function show(): void { box.controlCenter = true; box.cliphistOpen = false; box.spotlight = false; box.wallpaperSwitcherOpen = false; box.powerMenu = false; box.audioOutputPanelOpen = false; box.wifiPanelOpen = false; box.bluetoothPanelOpen = true }
     function hide(): void { box.powerMenu = false; box.bluetoothPanelOpen = false }
   }
 
@@ -106,12 +107,6 @@ ShellRoot {
   property string bg: Theme.bg
   property string fg: Theme.fg
   property string fontFamily: Theme.fontFamily
-  property int avatarSize: 48
-  property int buttonSize: 20
-  property string buttonBg: Theme.bg5
-  property string buttonHoverBg: Theme.focusFg1
-  property int buttonHoverSpeed: 120
-  property int buttonctlRadius: 6
 
   // over a fullscreen window the pill is hidden: they show in their own card (fsNotif)
   readonly property bool notifFullscreenMode: fullscreenActive && notificationModule.active
@@ -142,7 +137,7 @@ ShellRoot {
   PanelWindow {
     id: panelWindow
     WlrLayershell.layer: WlrLayershell.Top
-    WlrLayershell.keyboardFocus: (box.wifiPanelOpen || box.bluetoothPanelOpen || box.audioOutputPanelOpen || box.cliphistOpen || box.spotlight || box.wallpaperSwitcherOpen || box.themePicker || box.powerMenu ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None)
+    WlrLayershell.keyboardFocus: (box.wifiPanelOpen || box.bluetoothPanelOpen || box.audioOutputPanelOpen || box.cliphistOpen || box.spotlight || box.wallpaperSwitcherOpen || box.themePicker || box.powerMenu || box.notificationsOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None)
     implicitHeight: Math.max(885 * scale, calendarLoader.item && calendarLoader.item.visible
             ? calendarLoader.y + calendarLoader.item.height : 0)
     onScreenChanged: console.log("dpi:", screen.devicePixelRatio)
@@ -172,6 +167,13 @@ ShellRoot {
         x: Math.floor(mediaDrop.dropLeft); y: Math.floor(box.y)
         width: mediaDrop.out && box.visible ? Math.ceil(mediaDrop.dropW) : 0
         height: mediaDrop.out && box.visible ? Math.ceil(mediaDrop.dropH) : 0
+      }
+      // the player hanging from it
+      Region {
+        intersection: Intersection.Combine
+        x: Math.floor(mediaPanel.panelLeft); y: Math.floor(mediaPanel.panelTop)
+        width: mediaPanel.open && box.visible ? Math.ceil(mediaPanel.dropW) : 0
+        height: mediaPanel.open && box.visible ? Math.ceil(mediaPanel.dropH) : 0
       }
       // the notifications
       Region {
@@ -267,12 +269,12 @@ ShellRoot {
       readonly property bool revealed: !Config.pillOnHover
         || shellRoot.pillHoverActive
         || controlCenter
-        || miniDashboard
         || cliphistOpen
         || spotlight
         || wallpaperSwitcherOpen
         || powerMenu
         || themePicker
+        || notificationsOpen
         || (notificationModule.active && !notifFullscreenMode)
         || (activeOsd !== "")
       opacity: revealed && (!fullscreenActive && !notifFullscreenMode) ? 1 : 0
@@ -324,7 +326,6 @@ ShellRoot {
         onTriggered: box.spotlightLoaded = false
       }
       property bool hovered: false
-      property bool miniDashboard: false
       property bool controlCenter: false
       property bool wifiPanelOpen: false
       // the panel is a Loader (see wifiPanelHost): built on first open, kept
@@ -382,10 +383,29 @@ ShellRoot {
         onTriggered: box.audioOutputPanelLoaded = false
       }
 
+      // a network, bluetooth or sound panel opened from its icon in the bar: closing it goes
+      // back to the bar, not to the control center
+      property bool panelFromBar: false
+      function openFromBar(name) {
+        cliphistOpen = spotlight = wallpaperSwitcherOpen = powerMenu = themePicker = false
+        wifiPanelOpen = name === "wifi"
+        bluetoothPanelOpen = name === "bluetooth"
+        audioOutputPanelOpen = name === "audio"
+        panelFromBar = true
+        controlCenter = true
+      }
+      function closePanels() {
+        controlCenter = cliphistOpen = spotlight = false
+        wallpaperSwitcherOpen = powerMenu = themePicker = notificationsOpen = false
+      }
+      function closeSubPanel() {
+        if (panelFromBar) controlCenter = false
+        else wifiPanelOpen = bluetoothPanelOpen = audioOutputPanelOpen = false
+      }
+
       // opens the panel from outside the control center (IPC, or the optional pill module)
       function toggleAudioOutputPanel() {
         const open = !audioOutputPanelOpen
-        miniDashboard = false
         cliphistOpen = false
         spotlight = false
         wallpaperSwitcherOpen = false
@@ -404,6 +424,16 @@ ShellRoot {
       property bool powerMenu: false
       property bool themePicker: false
       property string powerMenuInitialAction: ""
+
+      // notification history. It and the other panels close each other from here
+      property bool notificationsOpen: false
+      readonly property bool otherPanel: controlCenter || cliphistOpen || spotlight
+        || wallpaperSwitcherOpen || powerMenu || themePicker
+      onOtherPanelChanged: if (otherPanel) notificationsOpen = false
+      onNotificationsOpenChanged: if (notificationsOpen) {
+        controlCenter = cliphistOpen = spotlight = false
+        wallpaperSwitcherOpen = powerMenu = themePicker = false
+      }
 
       // the state is unloaded on close, so it never gets to emit previewToggled(false)
       // on its way out; reset here or the pill keeps the full preview shape
@@ -424,7 +454,7 @@ ShellRoot {
       }
 
       onControlCenterChanged: {
-        if (!controlCenter) { wifiPanelOpen = false; bluetoothPanelOpen = false; audioOutputPanelOpen = false }
+        if (!controlCenter) { panelFromBar = false; wifiPanelOpen = false; bluetoothPanelOpen = false; audioOutputPanelOpen = false }
       }
 
       onChargingChanged: {
@@ -437,19 +467,12 @@ ShellRoot {
       property string accent: Theme.accent
 
       // control center UI
-      // 5 buttons + 4 gaps of 5 fill the cc row (356)
-      property real ccButtonWidth: 67.2
-      property int ccButtonHeight: 35
-      property int ccButtonRadius: 10
-      property string ccButtonBgOff: Theme.bg2
-      property string ccButtonFgOff: Theme.fg2
       property int sliderHeight: 4
       property int sliderRadius: 4
       property string sliderColor: Theme.sliderBg
       // invisible extra clickable area above/below the thin slider bars
       // (proportional to the bar height, so it scales with sliderHeight)
       property int sliderHitSlop: sliderHeight * 2
-      property int mprisControlsIconSize: 20
 
       property string activeOsd: "" // volume, brightness, battery, wifi
       // keeps the drop's content while it goes back into the pill
@@ -513,9 +536,6 @@ ShellRoot {
           reshape(heightAnim, implicitHeight)
       }
 
-      readonly property int notifBump: notificationModule.notifications.length > 0
-        ? Math.min(ccPanel.notifBump, 130) : 0
-
       // adjust pill shape conditionally (pill state)
       readonly property real dpi: Config.dpiScale
 
@@ -526,21 +546,21 @@ ShellRoot {
       readonly property real bluetoothPanelBoxWidth: 340
       readonly property real bluetoothPanelHeight: 350
       readonly property real audioOutputPanelBoxWidth: 340
-      // fits its rows (42 + 6 spacing), plus header and margins; scrolls past 5 outputs
-      readonly property real audioOutputPanelHeight: 54 + 48 * Math.max(1, Math.min(5, AudioOutputs.sinks.length))
+      // fits its rows (42 + 6 spacing), plus header, volume and margins; scrolls past 5 outputs
+      readonly property real audioOutputPanelHeight: 94 + 48 * Math.max(1, Math.min(5, AudioOutputs.sinks.length))
 
       // size of the open panel, 0 when there is none (then the pill is the bar)
-      readonly property real openWidth: powerMenu ? 350
+      readonly property real openWidth: notificationsOpen ? 420
+                     : powerMenu ? 350
                      : controlCenter ? (wifiPanelOpen ? wifiPanelBoxWidth : bluetoothPanelOpen ? bluetoothPanelBoxWidth : audioOutputPanelOpen ? audioOutputPanelBoxWidth : ccBaseWidth)
                      : spotlight ? 328
-                     : miniDashboard ? 420
                      : themePicker ? 310
                      : (cliphistOpen && cliphistPreviewing) ? 400
-                     : wallpaperSwitcherOpen ? 600
+                     : wallpaperSwitcherOpen ? 820
                      : cliphistOpen ? 440
                      : 0
       readonly property real baseWidth: openWidth > 0 ? openWidth
-        : row.implicitWidth + (12 * Config.pillScale) + (Config.pillOnHover || !hovered ? 56 : 68) * Config.pillScale
+        : row.implicitWidth + (Config.pillOnHover || !hovered ? 30 : 38) * Config.pillScale
 
       // the bar stays above every panel, with workspaces and clock (see PanelHeader.qml)
       readonly property bool panelOpen: openWidth > 0
@@ -553,18 +573,17 @@ ShellRoot {
       readonly property real barRadius: 20 * Config.pillScale
       // the panel alone. Live, it's whatever is left under the bar
       readonly property real dropHeight: Math.max(0, height - topHeight - panelGap)
-      readonly property real openHeight: powerMenu ? 102
+      readonly property real openHeight: notificationsOpen ? (notifHistoryLoader.item ? notifHistoryLoader.item.wantedHeight : 200) + 28
+                  : powerMenu ? 102
                   : wifiPanelOpen ? wifiPanelHeight
                   : bluetoothPanelOpen ? bluetoothPanelHeight
                   : audioOutputPanelOpen ? audioOutputPanelHeight
-                  : controlCenter
-                      ? Math.max((mprisModule.hasPlayer ? 240 : 118) + notifBump + ccPanel.trayBump)
+                  : controlCenter ? ccPanel.wantedHeight + 25
                   : (cliphistOpen && cliphistPreviewing) ? 380
                   : themePicker ? 320
-                  : miniDashboard ? 155
                   : spotlight
                       ? (spotlightLoader.item ? spotlightLoader.item.height + 15 : 250)
-                  : wallpaperSwitcherOpen ? 308
+                  : wallpaperSwitcherOpen ? 250
                   : cliphistOpen ? 276
                   : 0
 
@@ -574,16 +593,14 @@ ShellRoot {
       onOpenWidthChanged: if (openWidth > 0) panelWidth = openWidth
       onOpenHeightChanged: if (openHeight > 0) panelHeight = openHeight
 
-      readonly property real baseRadius: cliphistOpen && cliphistPreviewing ? 33
+      readonly property real baseRadius: notificationsOpen ? 30
+        : cliphistOpen && cliphistPreviewing ? 33
         : cliphistOpen ? 28
         : wifiPanelOpen ? 25
         : bluetoothPanelOpen ? 25
         : audioOutputPanelOpen ? 25
-        : controlCenter ? (notificationModule.notifications.length > 0
-          ? (mprisModule.hasPlayer ? 27 : 25)
-          : (mprisModule.hasPlayer ? 26 : 22))
+        : controlCenter ? 28
         : spotlight ? 29
-        : miniDashboard ? 20
         : themePicker ? 26
         : wallpaperSwitcherOpen ? 30
         : powerMenu ? 22
@@ -619,27 +636,42 @@ ShellRoot {
           NumberAnimation { duration: 400; easing.type: Easing.InOutCubic }
       }
 
-      property color surface: wifiPanelOpen || bluetoothPanelOpen || audioOutputPanelOpen ? Theme.bgD : bg
-      Behavior on surface { ColorAnimation { duration: 250 } }
+      readonly property color surface: bg // the same for the bar and every panel
 
       onCalendarShownChanged: if (calendarLoader.item) calendarLoader.item.shown = box.calendarShown
 
-      onMiniDashboardChanged: {
-          if (!box.miniDashboard) {
-              box.calendarShown = false
-              if (weatherPopupLoader.item) weatherPopupLoader.item.shown = false
-          }
+      // the calendar and the forecast hang from the general menu, and leave with it
+      readonly property bool menuShown: controlCenter && !wifiPanelOpen && !bluetoothPanelOpen && !audioOutputPanelOpen
+      onMenuShownChanged: if (!menuShown) {
+        calendarShown = false
+        if (weatherPopupLoader.item) weatherPopupLoader.item.shown = false
+      }
+      function toggleCalendar() {
+        calendarShown = !calendarShown
+        if (calendarShown && calendarLoader.item) calendarLoader.item.resetView()
+        if (weatherPopupLoader.item) weatherPopupLoader.item.shown = false
+      }
+      function toggleWeather() {
+        if (!weatherPopupLoader.active) weatherPopupLoader.active = true
+        else weatherPopupLoader.item.shown = !weatherPopupLoader.item.shown
+        calendarShown = false
       }
 
       MouseArea {
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
 
         onEntered: box.hovered = true
         onExited: box.hovered = false
 
         onClicked: (mouse) => {
+
+          // the history: only a click on the bar closes it
+          if (box.notificationsOpen) {
+            if (mouse.y < box.barHeight) box.notificationsOpen = false
+            return
+          }
 
           // clicking outside power menu buttons closes it
           if (box.powerMenu) {
@@ -661,14 +693,6 @@ ShellRoot {
           if (box.cliphistOpen) {
             if (mouse.button === Qt.MiddleButton) {
               box.cliphistOpen = false
-            }
-            return
-          }
-
-          // mini dashboard accept only right
-          if (box.miniDashboard) {
-            if (mouse.button === Qt.RightButton) {
-              box.miniDashboard = false
             }
             return
           }
@@ -702,15 +726,6 @@ ShellRoot {
             box.powerMenu = false
             box.powerMenuInitialAction = ""
             box.cliphistOpen = !box.cliphistOpen
-          }
-
-          if (mouse.button === Qt.RightButton) {
-              console.log("Right click detected, opening mini dashboard")
-              box.spotlight = false
-              box.wallpaperSwitcherOpen = false
-              box.powerMenu = false
-              box.powerMenuInitialAction = ""
-              box.miniDashboard = !box.miniDashboard
           }
         }
       }
@@ -796,12 +811,9 @@ ShellRoot {
 
         // wallpaper switcher
         Item {
-          anchors.centerIn: parent
-          width: panels.width - 28
-          height: 280
+          anchors.fill: parent
           opacity: box.wallpaperSwitcherOpen
                    && !box.controlCenter
-                   && !box.miniDashboard
                    && !box.cliphistOpen
                    && !box.spotlight
                    && !box.powerMenu ? 1 : 0
@@ -842,7 +854,6 @@ ShellRoot {
             height: spotlightLoader.item ? spotlightLoader.item.height : 388
             opacity: box.spotlight
                      && !box.controlCenter
-                     && !box.miniDashboard
                      && !box.cliphistOpen
                      && !box.powerMenu ? 1 : 0
             visible: opacity > 0
@@ -870,6 +881,30 @@ ShellRoot {
             }
         }
 
+        // notification history
+        Item {
+          anchors.centerIn: parent
+          width: panels.width - 28
+          height: panels.height - 28
+          opacity: box.notificationsOpen ? 1 : 0
+          visible: opacity > 0
+          Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
+
+          Loader {
+            id: notifHistoryLoader
+            anchors.fill: parent
+            active: box.notificationsOpen || parent.opacity > 0
+            asynchronous: true
+            sourceComponent: NotificationHistoryPanel {
+              module: notificationModule
+              now: clock.date
+              shown: box.notificationsOpen
+              onCloseRequested: box.notificationsOpen = false
+            }
+            onLoaded: item.forceActiveFocus()
+          }
+        }
+
         // power menu
         Item {
             anchors.centerIn: parent
@@ -877,7 +912,6 @@ ShellRoot {
             height: panels.height - 18
             opacity: box.powerMenu
                      && !box.controlCenter
-                     && !box.miniDashboard
                      && !box.cliphistOpen
                      && !box.spotlight
                      && !box.wallpaperSwitcherOpen ? 1 : 0
@@ -966,7 +1000,7 @@ ShellRoot {
                 id: wifiPanel
                 anchors.fill: parent
                 shown: box.wifiPanelOpen
-                onCloseRequested: box.wifiPanelOpen = false
+                onCloseRequested: box.closeSubPanel()
               }
             }
           }
@@ -997,7 +1031,7 @@ ShellRoot {
                 id: bluetoothPanel
                 anchors.fill: parent
                 shown: box.bluetoothPanelOpen
-                onCloseRequested: box.bluetoothPanelOpen = false
+                onCloseRequested: box.closeSubPanel()
               }
             }
           }
@@ -1026,46 +1060,10 @@ ShellRoot {
               AudioOutputPanel {
                 anchors.fill: parent
                 shown: box.audioOutputPanelOpen
-                onCloseRequested: box.audioOutputPanelOpen = false
+                volumeModule: box.volumeModule
+                onCloseRequested: box.closeSubPanel()
               }
             }
-          }
-        }
-
-        // mini dashboard opens on right click
-        Item {
-          anchors.centerIn: parent
-          width: panels.width - 30
-          height: panels.height - 30
-          opacity: box.miniDashboard
-                   && !box.cliphistOpen
-                   && !box.powerMenu ? 1 : 0
-          visible: opacity > 0
-
-          Behavior on opacity {
-            SequentialAnimation {
-              PauseAnimation { duration: box.miniDashboard ? 1 : 0 }
-              NumberAnimation { duration: 300; easing.type: Easing.OutExpo }
-            }
-          }
-
-          MouseArea {
-              anchors.fill: parent
-              acceptedButtons: Qt.LeftButton | Qt.RightButton
-              onClicked: (mouse) => {
-                  if (mouse.button === Qt.RightButton)
-                      box.miniDashboard = !box.miniDashboard
-              }
-          }
-
-          // only exists while the mini dashboard is open
-          Loader {
-            id: miniDashboardLoader
-            anchors.fill: parent
-            active: box.miniDashboard || parent.opacity > 0
-            asynchronous: true
-
-            sourceComponent: MiniDashboard {}
           }
         }
 
@@ -1215,6 +1213,23 @@ ShellRoot {
       sourceRadius: box.barRadius * box.dpi
     }
 
+    // the whole player, falls from the pill below when its title is clicked
+    MediaPanel {
+      id: mediaPanel
+      anchors.fill: parent
+      z: 1
+      opacity: box.opacity
+      hasPlayer: mprisModule.hasPlayer
+      blocked: box.panelOpen
+      unit: box.dpi
+      surface: box.surface
+      shadow: Config.showShadows
+      sourceLeft: mediaDrop.dropLeft
+      sourceWidth: mediaDrop.dropW
+      sourceTop: mediaDrop.centerY - mediaDrop.dropH / 2
+      sourceHeight: mediaDrop.dropH
+    }
+
     // what's playing: a small pill on the right with basic controls, see MediaDrop.qml
     MediaDrop {
       id: mediaDrop
@@ -1229,6 +1244,11 @@ ShellRoot {
       onPrevRequested: mprisModule.back()
       onToggleRequested: mprisModule.playPause()
       onNextRequested: mprisModule.forward()
+      held: mediaPanel.out
+      onTitleClicked: {
+        box.closePanels()
+        mediaPanel.open = !mediaPanel.open
+      }
       lingerTime: Config.mediaPopupDuration
       opacity: box.opacity
       unit: box.dpi
@@ -1316,28 +1336,6 @@ ShellRoot {
         }
     }
 
-    // open calendar when click on date in mini dashboard
-    Connections {
-      target: miniDashboardLoader.item
-      function onToggleCalendar() {
-        box.calendarShown = !box.calendarShown
-        if (box.calendarShown && calendarLoader.item) calendarLoader.item.resetView()
-        if (weatherPopupLoader.item) weatherPopupLoader.item.shown = false
-      }
-    }
-
-    // open weather when click on weather in mini dashboard
-    Connections {
-      target: miniDashboardLoader.item
-      function onToggleWeather() {
-        if (!weatherPopupLoader.active)
-          weatherPopupLoader.active = true
-        else
-          weatherPopupLoader.item.shown = !weatherPopupLoader.item.shown
-        box.calendarShown = false
-      }
-    }
-
     Connections {
       target: countdownModule
       function onTimerFinished() {
@@ -1351,6 +1349,7 @@ ShellRoot {
   }
 
   MprisModule { id: mprisModule; visible: false }
+  NightLight { id: nightLight }
 
   CountdownModule { id: countdownModule; visible: false }
 

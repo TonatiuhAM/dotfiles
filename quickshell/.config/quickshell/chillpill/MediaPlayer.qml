@@ -10,8 +10,10 @@ Rectangle {
     anchors.right: parent.right
     // with no progress row at all (no seek bar, no time labels) the card can drop
     // by the height that row used: 3px bar + 8px spacing + 12px times = 23px
-    readonly property real heightWithBar: 118
-    readonly property real heightNoBar: 96
+    property int artSize: 47 // the cover. The card grows with it
+    property color backdrop: Theme.bgD // what the cover in the background fades into
+    readonly property real heightWithBar: 71 + artSize
+    readonly property real heightNoBar: 49 + artSize
     readonly property real cardHeight: (wantSeekBar || wantTimes) ? heightWithBar : heightNoBar
 
     height: mprisModule.hasPlayer ? cardHeight : 0
@@ -172,6 +174,7 @@ Rectangle {
 
         readonly property bool hovered: ma.containsMouse
         readonly property bool pressed: ma.pressed
+        property string glyphFont: Theme.nerdFontFamily
         readonly property color tint: hovered ? hoverColor : idleColor
         property real nudgeX: 0
 
@@ -209,7 +212,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: btn.glyph
-                font.family: Theme.nerdFontFamily
+                font.family: btn.glyphFont
                 font.pixelSize: btn.glyphSize
                 color: btn.tint
                 opacity: btn.showAlt ? 0 : 1
@@ -225,7 +228,7 @@ Rectangle {
                 anchors.centerIn: parent
                 visible: btn.altGlyph !== ""
                 text: btn.altGlyph
-                font.family: Theme.nerdFontFamily
+                font.family: btn.glyphFont
                 font.pixelSize: btn.glyphSize
                 color: btn.tint
                 opacity: btn.showAlt ? 1 : 0
@@ -292,7 +295,7 @@ Rectangle {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: Theme.transparent }
-                    GradientStop { position: 0.8; color: Theme.bgD }
+                    GradientStop { position: 0.8; color: mediaCard.backdrop }
                 }
             }
         }
@@ -311,14 +314,14 @@ Rectangle {
             // top row -> art + info + controls
             Row {
                 width: parent.width
-                height: 48
+                height: mediaCard.artSize + 1
                 spacing: 15
 
                 // album art
                 ClippingRectangle {
                     id: artBox
-                    width: 47; height: 47
-                    radius: 7
+                    width: mediaCard.artSize; height: width
+                    radius: Math.round(width * 0.15)
                     color: Theme.transparent
                     anchors.verticalCenter: parent.verticalCenter
                     clip: true
@@ -326,7 +329,7 @@ Rectangle {
                     CrossfadeImage {
                         anchors.fill: parent
                         source: mprisModule.artUrl
-                        sourceSize: Qt.size(94 * Config.dpiScale, 94 * Config.dpiScale)
+                        sourceSize: Qt.size(2 * mediaCard.artSize * Config.dpiScale, 2 * mediaCard.artSize * Config.dpiScale)
                         fadeDuration: 380
                     }
 
@@ -356,7 +359,7 @@ Rectangle {
                         id: titleHolder
                         width: parent.width
                         // two lines when wrapping, single line for the marquee
-                        height: mediaCard.wantMarquee ? 15 : 28
+                        height: mediaCard.wantMarquee ? 15 : mediaCard.artSize > 60 ? 34 : 28
 
                         Text {
                             id: titleText
@@ -458,11 +461,13 @@ Rectangle {
                     spacing: 2
 
                     ControlButton {
-                        glyph: "\u23ee"                     // ⏮
+                        // 10 s back in videos without a previous one, like in the pill
+                        glyph: String.fromCodePoint(mprisModule.seeks ? 0xfaba : 0xed48)
+                        glyphFont: Theme.iconFontFamily
                         idleColor: Theme.fg3
                         nudge: -5
                         anchors.verticalCenter: parent.verticalCenter
-                        onClicked: mprisModule.prev()
+                        onClicked: mprisModule.back()
                     }
 
                     ControlButton {
@@ -477,11 +482,12 @@ Rectangle {
                     }
 
                     ControlButton {
-                        glyph: "\u23ed"                     // ⏭
+                        glyph: String.fromCodePoint(mprisModule.seeks ? 0xfac2 : 0xed49)
+                        glyphFont: Theme.iconFontFamily
                         idleColor: Theme.fg3
                         nudge: 5
                         anchors.verticalCenter: parent.verticalCenter
-                        onClicked: mprisModule.next()
+                        onClicked: mprisModule.forward()
                     }
                 }
             }

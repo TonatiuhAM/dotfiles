@@ -1,18 +1,18 @@
 {
-  "displayPicture": "~/.pfp.png",
   "clockFormat": "h:mm AP",
   "clockShowDate": false,
   "pillTopMargin": 12,
   "pillBottomMargin": 33,
-  "theme": "catppuccin-mocha",
+  "theme": "wallpaper",
   "pillModules": [
     "fedora",
     "workspaces",
     "spacer",
     "clock",
     "spacer",
+    "network",
     "volume",
-    "network"
+    "dndIndicator"
   ],
   "pillOnHover": false,
   "textFontFamily": "SFMono Nerd Font",
@@ -24,7 +24,6 @@
     30
   ],
   "mediaPopupDuration": 5000,
-  "maxWorkspaces": 5,
   "notificationServer": true,
   "notificationDisplayTime": 5000,
   "maxNotificationsInStack": 20,
@@ -40,7 +39,7 @@
   "dpiScale": 1.25,
   "wallpapersDir": "~/Wallpapers",
   "customWallpaperScript": "",
-  "wsCloseOnWallpaperSet": true,
+  "wsCloseOnWallpaperSet": false,
   "wsAnimation": true,
   "deleteCliphistImgCache": true,
   "country": "MX",

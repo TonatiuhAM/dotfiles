@@ -22,17 +22,17 @@ hl.bind("SUPER + ALT + P", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/Scripts/fzf-global.
 -- Dueño: ChillPill (también SUPER+SPACE, el launcher: var.menu en vars.lua)
 hl.bind("SUPER + escape", hl.dsp.exec_cmd(var.chillpillIpc .. " powerMenu toggle"))
 hl.bind("SUPER + V", hl.dsp.exec_cmd(var.chillpillIpc .. " cliphist toggle"))
-hl.bind("SUPER + ALT + N", hl.dsp.exec_cmd(var.chillpillIpc .. " miniDashboard toggle"))
--- hl.bind("SUPER + N", hl.dsp.exec_cmd(var.chillpillIpc .. " controlCenter toggle"))
--- hl.bind("SUPER + W", hl.dsp.exec_cmd(var.chillpillIpc .. " wallpaperSwitcher toggle"))
+hl.bind("SUPER + ALT + N", hl.dsp.exec_cmd(var.chillpillIpc .. " notifications toggle")) -- historial
+hl.bind("SUPER + N", hl.dsp.exec_cmd(var.chillpillIpc .. " controlCenter toggle"))
+hl.bind("SUPER + W", hl.dsp.exec_cmd(var.chillpillIpc .. " wallpaperSwitcher toggle"))
 -- hl.bind("SUPER + ALT + B", hl.dsp.exec_cmd(var.chillpillIpc .. " bluetoothState toggle"))
 -- hl.bind("SUPER + ALT + W", hl.dsp.exec_cmd(var.chillpillIpc .. " wifiState toggle"))
 
 -- Dueño: Noctalia (paneles: clipboard, control-center, launcher, session, tray-drawer, wallpaper)
 local noctalia = "noctalia msg "
-hl.bind("SUPER + N", hl.dsp.exec_cmd(noctalia .. "panel-toggle control-center"))
+-- hl.bind("SUPER + N", hl.dsp.exec_cmd(noctalia .. "panel-toggle control-center"))
 hl.bind("SUPER + comma", hl.dsp.exec_cmd(noctalia .. "settings-toggle"))
-hl.bind("SUPER + W", hl.dsp.exec_cmd(noctalia .. "panel-toggle wallpaper"))
+-- hl.bind("SUPER + W", hl.dsp.exec_cmd(noctalia .. "panel-toggle wallpaper"))
 hl.bind("SUPER + ALT + B", hl.dsp.exec_cmd(noctalia .. "panel-toggle control-center bluetooth"))
 hl.bind("SUPER + ALT + W", hl.dsp.exec_cmd(noctalia .. "panel-toggle control-center network"))
 -- hl.bind("SUPER + V", hl.dsp.exec_cmd(noctalia .. "panel-toggle clipboard"))

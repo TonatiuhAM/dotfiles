@@ -20,7 +20,6 @@ Text {
     cursorShape: Qt.PointingHandCursor
     onClicked: {
       box.controlCenter = false
-      box.miniDashboard = false
       box.cliphistOpen = false
       box.wallpaperSwitcherOpen = false
       box.powerMenu = false

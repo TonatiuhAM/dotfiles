@@ -18,6 +18,7 @@ Column {
 
   property string brightnessIcon: ""
   property real brightnessPercent: 0  // 0-1
+  property bool hasBrightness: true // false on screens without a backlight
 
   signal volumeChangeRequested(real fraction)
   signal brightnessChangeRequested(real fraction)
@@ -103,6 +104,7 @@ Column {
 
   // brightness
   RowLayout {
+    visible: sliderColumnRoot.hasBrightness
     width: parent.width
     spacing: 14
 

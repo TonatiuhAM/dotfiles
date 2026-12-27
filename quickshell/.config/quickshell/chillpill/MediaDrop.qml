@@ -18,6 +18,9 @@ Item {
   signal prevRequested()
   signal toggleRequested()
   signal nextRequested()
+  signal titleClicked()
+  property bool held: false // its panel is out (MediaPanel.qml): stays until it comes back
+  onHeldChanged: hold()
 
   property int lingerTime: 5000 // stays this long once paused, to be able to resume from it
   property real sourceRight: 0  // right edge of the main pill, live while it animates
@@ -61,7 +64,7 @@ Item {
     id: lingerTimer
     // the player itself is gone: nothing to resume, just long enough for a change of song
     interval: root.hasPlayer ? root.lingerTime : 700
-    onTriggered: if (!hover.hovered || !root.hasPlayer) root.active = false
+    onTriggered: if (!root.held && (!hover.hovered || !root.hasPlayer)) root.active = false
   }
 
   function enter() {
@@ -239,7 +242,23 @@ Item {
         color: Theme.fg
         opacity: root.playing ? 1 : 0.6
         Behavior on opacity { NumberAnimation { duration: 150 } }
-        font { family: Theme.fontFamily; pixelSize: 10; weight: 600 }
+        font { family: Theme.fontFamily; pixelSize: 12; weight: 600 }
+
+        Rectangle {
+          z: -1
+          anchors { fill: parent; leftMargin: -5; rightMargin: -8; topMargin: -3; bottomMargin: -3 }
+          radius: height / 2
+          color: Theme.fg
+          opacity: titleArea.pressed ? 0.2 : titleArea.containsMouse || root.held ? 0.1 : 0
+          Behavior on opacity { NumberAnimation { duration: 120 } }
+        }
+        MouseArea {
+          id: titleArea
+          anchors { fill: parent; leftMargin: -5; rightMargin: -13; topMargin: -6; bottomMargin: -6 }
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: root.titleClicked()
+        }
       }
     }
   }
