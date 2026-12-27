@@ -186,8 +186,25 @@ Item {
 
   // --- how they are shown, here and in the history ---
   function iconSource(image, app): string {
-    return image ? image : !app ? "" : app.startsWith("/") ? "file://" + app
-      : /^(file|image):/.test(app) ? app : "image://icon/" + app
+    const icon = image || app || ""
+    // as a file, not as an icon: a missing icon is drawn as purple squares instead of failing
+    const path = store.pathOf(icon)
+    if (path.startsWith("/")) return "file://" + path
+    if (/^(file|image):/.test(icon)) return icon
+    return icon ? Quickshell.iconPath(icon, true) : ""
+  }
+
+  // when a notification has no picture of its own: the icon of its app
+  function appIconSource(item): string {
+    const own = iconSource("", item.appIcon)
+    if (own) return own
+    for (const name of [item.name, item.desktopEntry, item.appName]) {
+      const de = !name ? null : DesktopEntries.heuristicLookup(name)
+        // a web app: "WhatsApp" is installed as "WhatsApp Web"
+        || DesktopEntries.applications.values.find(d => d.name.toLowerCase().startsWith(name.toLowerCase() + " "))
+      if (de && de.icon) return iconSource("", de.icon)
+    }
+    return ""
   }
 
   function bodyText(body, oneLine): string {

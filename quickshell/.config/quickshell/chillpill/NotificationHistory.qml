@@ -39,7 +39,7 @@ Item {
     const item = {
       id: entry.hid, key: keyOf(entry), name: nameOf(entry),
       summary: entry.baseSummary, body: entry.body, origin: entry.origin,
-      appName: entry.appName, desktopEntry: entry.desktopEntry, appIcon: entry.appIcon,
+      appName: entry.appName, desktopEntry: entry.desktopEntry, appIcon: lasting(entry.appIcon) ? entry.appIcon : "",
       image: lasting(entry.image) ? entry.image : "",
       time: entry.receivedTime.getTime(), count: entry.count
     }
@@ -50,6 +50,7 @@ Item {
     items = list
     forgetImages(extra)
     save()
+    if (item.image === "" && isTemporary(entry.image)) copyImage(item.id, pathOf(entry.image))
   }
 
   function remove(ids): void {
@@ -67,8 +68,36 @@ Item {
   onDndChanged: save()
 
   // --- pictures: most of them (a contact's photo) only exist while the notification does ---
+  // Quickshell gives a picture that is a file as "image://icon/" + its path
+  function pathOf(image): string { return (image || "").replace(/^(image:\/\/icon\/|file:\/\/)(?=\/)/, "") }
+  function isTemporary(image): bool { return pathOf(image).startsWith("/tmp/") }
   function lasting(image): bool {
-    return !!image && !image.startsWith("image://qsimage") && !/^(file:\/\/)?\/tmp\//.test(image)
+    return !!image && !image.startsWith("image://qsimage") && !isTemporary(image)
+  }
+
+  // browsers leave the photo in /tmp and delete it as soon as the notification closes, so it
+  // is copied on arrival. Shown only once the copy is complete
+  function copyImage(hid, path): void {
+    copier.createObject(root, { hid: hid, from: path, running: true })
+  }
+  Component {
+    id: copier
+    Process {
+      property string hid
+      property string from
+      readonly property string to: root.dir + "/images/" + hid + ".png"
+      command: ["cp", "--", from, to]
+      onExited: (code) => {
+        if (code === 0) root.setImage(hid, to)
+        destroy()
+      }
+    }
+  }
+
+  function setImage(hid, path): void {
+    if (!items.some(i => i.id === hid)) { Quickshell.execDetached(["rm", "-f", "--", path]); return }
+    items = items.map(i => i.id === hid ? Object.assign({}, i, { image: "file://" + path }) : i)
+    save()
   }
 
   // `picture` is the Image that is showing it
@@ -78,8 +107,7 @@ Item {
     const path = dir + "/images/" + hid + ".png"
     picture.grabToImage(result => {
       if (!result.saveToFile(path)) return
-      items = items.map(i => i.id === hid ? Object.assign({}, i, { image: "file://" + path }) : i)
-      save()
+      setImage(hid, path)
     }, Qt.size(96, 96))
   }
 
@@ -114,6 +142,8 @@ Item {
         const data = JSON.parse(text())
         // some may have arrived before this finished
         root.items = root.items.concat(data.items || []).slice(0, root.maxItems)
+          // saved before the photos were copied: theirs no longer exist
+          .map(i => Object.assign({}, i, { image: root.lasting(i.image) ? i.image : "", appIcon: root.lasting(i.appIcon) ? i.appIcon : "" }))
         root.muted = data.muted || []
         root.dnd = data.dnd === true
       } catch (e) {

@@ -368,7 +368,11 @@ Item {
               Image {
                 id: picture
                 anchors.fill: parent
-                source: root.module.iconSource(row.item.image, row.item.appIcon)
+                readonly property string photo: root.module.iconSource(row.item.image, "")
+                property bool failed: false
+                onPhotoChanged: failed = false
+                onStatusChanged: if (status === Image.Error && !failed) Qt.callLater(() => { picture.failed = true })
+                source: photo && !failed ? photo : root.module.appIconSource(row.item)
                 sourceSize: Qt.size(60, 60)
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
