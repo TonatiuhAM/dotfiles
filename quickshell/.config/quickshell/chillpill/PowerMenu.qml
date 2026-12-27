@@ -14,10 +14,11 @@ Item {
 
   signal closeRequested()
 
+  // their place is also their key: 1 locks, 5 shuts down
   readonly property var actions: [
     { id: "lock",     label: "Lock",     icon: "", accent: Theme.powerLock },
-    { id: "sleep",    label: "Sleep",    icon: "󰤄", accent: Theme.powerSleep },
     { id: "logout",   label: "Logout",   icon: "󰍃", accent: Theme.powerLogout },
+    { id: "sleep",    label: "Sleep",    icon: "󰤄", accent: Theme.powerSleep },
     { id: "reboot",   label: "Restart",  icon: "", accent: Theme.powerRestart },
     { id: "shutdown", label: "Shutdown", icon: "", accent: Theme.powerShutdown }
   ]
@@ -141,6 +142,18 @@ Item {
       return
     }
 
+    // the numbers act at once, without asking: pressing one is already a choice
+    const place = "12345".indexOf(event.text)
+    if (event.text.length === 1 && place !== -1) {
+      event.accepted = true
+      if (!shown || event.isAutoRepeat || event.modifiers & ~Qt.KeypadModifier) return
+      selectedIndex = place
+      const id = actions[place].id
+      if (id === "lock" || id === "sleep") triggerAction(id)
+      else executeAction(id)
+      return
+    }
+
     if (event.key === Qt.Key_Left) {
       selectedIndex = (selectedIndex - 1 + actions.length) % actions.length
       event.accepted = true
@@ -203,6 +216,15 @@ Item {
             text: modelData.icon
             color: isSelected || isHovered ? modelData.accent : Theme.fg3
             font { family: Theme.nerdFontFamily; pixelSize: 15 }
+            Behavior on color { ColorAnimation { duration: 120 } }
+          }
+
+          // the key that does it
+          Text {
+            anchors { top: parent.top; right: parent.right; topMargin: 3; rightMargin: 5 }
+            text: index + 1
+            color: isSelected || isHovered ? modelData.accent : Theme.fg4
+            font { family: Theme.fontFamily; pixelSize: 9; weight: 700 }
             Behavior on color { ColorAnimation { duration: 120 } }
           }
         }
