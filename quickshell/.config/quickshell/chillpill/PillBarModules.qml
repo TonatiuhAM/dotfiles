@@ -11,7 +11,6 @@ Row {
            && !box.controlCenter
            && !box.miniDashboard
            && !box.powerMenu
-           && box.activeOsd === ""
            && !box.wallpaperSwitcherOpen
            && !box.themePicker
            && !box.spotlight ? 1 : 0

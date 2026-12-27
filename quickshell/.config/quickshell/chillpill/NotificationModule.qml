@@ -13,6 +13,11 @@ Item {
 
   property int _idCounter: 0
   property bool dndEnabled: false
+  // while Noctalia owns the notifications, the button silences them there
+  onDndEnabledChanged: {
+    if (!Config.notificationServer)
+      Quickshell.execDetached(["noctalia", "msg", "notification-dnd-set", dndEnabled ? "on" : "off"])
+  }
   property var notifications: []
   property var notificationsReversed: [] // pre-computed. avoid recomputing per bindig
   property int maxStored: Config.maxNotificationsInStack

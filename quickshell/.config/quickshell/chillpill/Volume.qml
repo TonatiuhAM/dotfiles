@@ -8,6 +8,10 @@ RowLayout {
   id: root
   signal volumeChanged
 
+  // the OSD drop takes the icon away while it's out (see OsdDrop.qml); the slot stays empty
+  property bool lent: false
+  readonly property alias iconItem: iconText
+
   // tells our own slider writes apart from external ones (media keys,
   // pavucontrol, wpctl/pactl) so the display keeps the boosted value while
   // our write is still travelling, but always follows real external changes
@@ -95,6 +99,8 @@ RowLayout {
 
   // icon
   Text {
+    id: iconText
+    opacity: root.lent ? 0 : 1
     text: root.icon
 
     color: {
@@ -118,6 +124,8 @@ RowLayout {
 
   // percentage
   Text {
+    opacity: root.lent ? 0 : 1
+    Behavior on opacity { NumberAnimation { duration: 120 } }
     text: {
       if (!root.ready) return "-"
       if (root.muted) return "0%"

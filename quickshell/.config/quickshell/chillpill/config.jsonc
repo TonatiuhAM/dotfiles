@@ -1,8 +1,8 @@
 {
   "displayPicture": "~/.pfp.png",
   "clockFormat": "h:mm AP",
-  "pillTopMargin": 7,
-  "pillBottomMargin": 28,
+  "pillTopMargin": 12,
+  "pillBottomMargin": 33,
   "theme": "catppuccin-mocha",
   "pillModules": [
     "fedora",
@@ -24,10 +24,11 @@
   ],
   "mediaPopupDuration": 2000,
   "maxWorkspaces": 5,
+  "notificationServer": false,
   "notificationDisplayTime": 3000,
   "maxNotificationsInStack": 20,
   "screenLockAppCommand": "pidof hyprlock || hyprlock",
-  "osdDuration": 800,
+  "osdDuration": 1400,
   "weatherLocation": "Mexico City",
   "weatherUnits": "metric",
   "weatherRefreshInterval": 3600000,

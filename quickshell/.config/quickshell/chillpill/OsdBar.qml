@@ -14,6 +14,10 @@ Item {
     property color mutedFg: fg
     property bool muted: false
     property int spacing: 10
+    // off = something else draws the icon (it flies in from the bar, see OsdDrop);
+    // its place in the row is kept
+    property bool drawIcon: true
+    readonly property real iconOffset: layout.x + valIcon.x + valIcon.width / 2 // from the center
     property int defaultSpacing: spacing !== 0 ? spacing : 10
 
     // bar adjustments
@@ -28,13 +32,14 @@ Item {
     Behavior on opacity { NumberAnimation { duration: 150 } }
 
     RowLayout {
+        id: layout
         anchors.centerIn: parent
         spacing: defaultSpacing
 
         Text {
             id: valIcon
             text: root.icon
-            color: root.iconColor !== "" ? root.iconColor : root.fg
+            color: !root.drawIcon ? "transparent" : root.iconColor !== "" ? root.iconColor : root.fg
             font { family: Theme.nerdFontFamily; pixelSize: 15 }
             opacity: 1.0
             onTextChanged: iconPulse.restart()

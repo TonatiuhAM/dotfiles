@@ -23,6 +23,9 @@ Singleton {
       property list<int> timerPresets: [1, 5, 10, 15, 30]
       property int mediaPopupDuration: 3000
       property int maxWorkspaces: 5
+      // false = another daemon (Noctalia) owns the notifications. The fallback is false
+      // so the bus name isn't grabbed for a moment before config.jsonc loads
+      property bool notificationServer: false
       property int notificationDisplayTime: 3000
       property int maxNotificationsInStack: 20
       property string screenLockAppCommand: "pidof hyprlock || hyprlock"
@@ -82,6 +85,7 @@ Singleton {
   readonly property alias timerPresets: adapter.timerPresets
   readonly property alias mediaPopupDuration: adapter.mediaPopupDuration
   readonly property alias maxWorkspaces: adapter.maxWorkspaces
+  readonly property alias notificationServer: adapter.notificationServer
   readonly property alias notificationDisplayTime: adapter.notificationDisplayTime
   readonly property alias maxNotificationsInStack: adapter.maxNotificationsInStack
   readonly property alias screenLockAppCommand: adapter.screenLockAppCommand

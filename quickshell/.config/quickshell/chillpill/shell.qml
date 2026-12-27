@@ -120,8 +120,6 @@ ShellRoot {
   property real osdInHeight: 3.7
   property int osdBarRadius: 2
   property int osdSpeed: 60 // how fast bar fill/unfill
-  property int osdWidth: 220
-  property int osdHeight: 40
 
   readonly property int notifMaxHeight: 97
 
@@ -434,6 +432,9 @@ ShellRoot {
       property int mprisControlsIconSize: 20
 
       property string activeOsd: "" // volume, brightness, battery
+      // keeps the drop's content while it goes back into the pill
+      property string lastOsd: ""
+      onActiveOsdChanged: if (activeOsd !== "") lastOsd = activeOsd
 
       Timer {
         id: osdHideTimer
@@ -458,7 +459,7 @@ ShellRoot {
       readonly property bool notifUnderSpotlight: spotlight
         && notificationModule.active
         && !notifFullscreenMode
-        && activeOsd === ""
+        && activeOsd === "" // the OSD drop uses the same spot
         && !fullscreenActive
 
       readonly property int notifBump: notificationModule.notifications.length > 0
@@ -477,10 +478,7 @@ ShellRoot {
       // fits its rows (42 + 6 spacing), plus header and margins; scrolls past 5 outputs
       readonly property real audioOutputPanelHeight: 54 + 48 * Math.max(1, Math.min(5, AudioOutputs.sinks.length))
 
-      readonly property real baseWidth: activeOsd === "battery" ? osdWidth
-                     : activeOsd === "volume" ? osdWidth
-                     : activeOsd === "brightness" ? osdWidth
-                     : (notifTakesPill && !notifFullscreenMode) ? 370
+      readonly property real baseWidth: (notifTakesPill && !notifFullscreenMode) ? 370
                      : powerMenu ? 350
                      : controlCenter ? (wifiPanelOpen ? wifiPanelBoxWidth : bluetoothPanelOpen ? bluetoothPanelBoxWidth : audioOutputPanelOpen ? audioOutputPanelBoxWidth : ccBaseWidth)
                      : spotlight ? 328
@@ -492,10 +490,7 @@ ShellRoot {
                      : mediaPopupShown ? 335
                      : row.implicitWidth + (12 * Config.pillScale) + (Config.pillOnHover || !hovered ? 56 : 68) * Config.pillScale
 
-      readonly property real baseHeight: activeOsd === "battery" ? osdHeight
-                  : activeOsd === "volume" ? osdHeight
-                  : activeOsd === "brightness" ? osdHeight
-                  : (notifTakesPill && !notifFullscreenMode) ? 60
+      readonly property real baseHeight: (notifTakesPill && !notifFullscreenMode) ? 60
                   : powerMenu ? 102
                   : wifiPanelOpen ? wifiPanelHeight
                   : bluetoothPanelOpen ? bluetoothPanelHeight
@@ -525,7 +520,6 @@ ShellRoot {
         : miniDashboard ? 20
         : themePicker ? 26
         : wallpaperSwitcherOpen ? 30
-        : activeOsd !== "" ? 20
         : powerMenu ? 22
         : mediaPopupShown ? 23
         : 20 * Config.pillScale
@@ -535,6 +529,13 @@ ShellRoot {
       radius: baseRadius
       scale: dpi
       transformOrigin: Item.Top
+      // gives way while the OSD drop hangs from it, and springs back (see OsdDrop.pull)
+      transform: Scale {
+        readonly property real pull: osdDrop.calendar ? 0 : osdDrop.pull
+        origin.x: box.width / 2
+        xScale: 1 - pull * 1.5 / Math.max(1, box.width)
+        yScale: 1 + pull / Math.max(1, box.height)
+      }
 
       Behavior on radius {
           NumberAnimation { duration: 225; easing.type: Easing.OutExpo }
@@ -613,7 +614,7 @@ ShellRoot {
 
           // left click on a notification showing in the pill opens it
           if (mouse.button === Qt.LeftButton
-              && box.notifTakesPill && !notifFullscreenMode && box.activeOsd === "") {
+              && box.notifTakesPill && !notifFullscreenMode) {
             notificationModule.activate(notificationModule.current)
             return
           }
@@ -675,41 +676,10 @@ ShellRoot {
       PillBarModules { id: row }
       TooltipPopup { id: tooltipPopup }
 
-      // volume
-      OsdBar {
-          active: box.activeOsd === "volume"
-          icon: box.volumeModule ? box.volumeModule.icon : ""
-          iconColor: box.volumeModule && box.volumeModule.muted ? box.volumeModule.mutedColor : Theme.fg
-          percent: box.volumeModule ? Math.min(box.volumeModule.intendedVol / Config.maxVolume, 1.0) : 0
-          muted: box.volumeModule ? box.volumeModule.muted : false
-          barWidth: box.volumeModule && box.volumeModule.mutedColor ? 80 : 90
-          valueText: box.volumeModule ? (box.volumeModule.muted ? "muted" : box.volumeModule.intendedVol + "%") : ""
-      }
-
-      // brightness
-      OsdBar {
-          active: box.activeOsd === "brightness"
-          icon: brightnessModule.icon
-          percent: brightnessModule.percent
-          valueText: Math.round(brightnessModule.percent * 100) + "%"
-          barWidth: 100
-      }
-
-      // battery
-      OsdBar {
-        active: box.activeOsd === "battery"
-        icon: box.batteryIcon
-        iconColor: box.batteryIconColor
-        valueText: box.charging ? "Charging" : "Charging stopped"
-        barWidth: 0
-        spacing: 5 // gap between battery icon and text
-      }
-
       // notification
       NotificationPopup {
         active: box.notifTakesPill
                 && !notifFullscreenMode
-                && box.activeOsd === ""
         notif: notificationModule.current
       }
 
@@ -720,7 +690,6 @@ ShellRoot {
         height: box.cliphistOpen ? box.implicitHeight - 16 : 0
         opacity: box.cliphistOpen
                  && !notificationModule.active
-                 && box.activeOsd === ""
                  && !box.controlCenter
                  && !box.powerMenu ? 1 : 0
         visible: opacity > 0
@@ -754,7 +723,6 @@ ShellRoot {
         height: box.wallpaperSwitcherOpen ? 280 : 0
         opacity: box.wallpaperSwitcherOpen
                  && !notificationModule.active
-                 && box.activeOsd === ""
                  && !box.controlCenter
                  && !box.miniDashboard
                  && !box.cliphistOpen
@@ -796,7 +764,6 @@ ShellRoot {
           // height follows spotlight (shrinks with results)
           height: spotlightLoader.item ? spotlightLoader.item.height : 388
           opacity: box.spotlight
-                   && box.activeOsd === ""
                    && !box.controlCenter
                    && !box.miniDashboard
                    && !box.cliphistOpen
@@ -833,7 +800,6 @@ ShellRoot {
           height: box.powerMenu ? box.implicitHeight - 18 : 0
           opacity: box.powerMenu
                    && !notificationModule.active
-                   && box.activeOsd === ""
                    && !box.controlCenter
                    && !box.miniDashboard
                    && !box.cliphistOpen
@@ -881,8 +847,7 @@ ShellRoot {
       // media popup
       Item {
           anchors.fill: parent
-          opacity: box.activeOsd === ""
-                   && !notificationModule.active
+          opacity: !notificationModule.active
                    && !box.controlCenter
                    && !box.cliphistOpen
                    && !box.miniDashboard
@@ -908,9 +873,9 @@ ShellRoot {
       Item {
         anchors.centerIn: parent
         width: box.implicitWidth - 24
-        opacity: box.controlCenter && box.activeOsd === "" && !notificationModule.active && !box.powerMenu && !box.wifiPanelOpen && !box.bluetoothPanelOpen && !box.audioOutputPanelOpen ? 1 : 0
+        opacity: box.controlCenter && !notificationModule.active && !box.powerMenu && !box.wifiPanelOpen && !box.bluetoothPanelOpen && !box.audioOutputPanelOpen ? 1 : 0
         visible: opacity > 0
-        height: box.controlCenter && box.activeOsd === "" ? box.implicitHeight - 25 : 0
+        height: box.controlCenter ? box.implicitHeight - 25 : 0
 
         Behavior on opacity {
           SequentialAnimation {
@@ -932,8 +897,7 @@ ShellRoot {
         width: Math.max(0, box.width - 35)
         height: box.wifiPanelOpen ? Math.max(0, box.height - 25) : 0
         opacity: box.wifiPanelOpen
-                 && !notificationModule.active
-                 && box.activeOsd === "" ? 1 : 0
+                 && !notificationModule.active ? 1 : 0
         // not "opacity > 0": an invisible item cannot take focus, and the panel
         // needs it for the escape/arrow/enter handlers
         visible: box.wifiPanelOpen
@@ -965,8 +929,7 @@ ShellRoot {
         width: Math.max(0, box.width - 35)
         height: box.bluetoothPanelOpen ? Math.max(0, box.height - 25) : 0
         opacity: box.bluetoothPanelOpen
-                 && !notificationModule.active
-                 && box.activeOsd === "" ? 1 : 0
+                 && !notificationModule.active ? 1 : 0
         // not "opacity > 0": an invisible item cannot take focus, and the panel
         // needs it for the escape/arrow/enter handlers
         visible: box.bluetoothPanelOpen
@@ -998,8 +961,7 @@ ShellRoot {
         width: Math.max(0, box.width - 35)
         height: box.audioOutputPanelOpen ? Math.max(0, box.height - 25) : 0
         opacity: box.audioOutputPanelOpen
-                 && !notificationModule.active
-                 && box.activeOsd === "" ? 1 : 0
+                 && !notificationModule.active ? 1 : 0
         // not "opacity > 0": an invisible item cannot take focus, and the panel
         // needs it for the escape/arrow/enter handlers
         visible: box.audioOutputPanelOpen
@@ -1029,7 +991,6 @@ ShellRoot {
         height: box.miniDashboard ? box.implicitHeight - 30 : 0  // don't fight the animation
         opacity: box.miniDashboard
                  && !notificationModule.active
-                 && box.activeOsd === ""
                  && !box.cliphistOpen
                  && !box.powerMenu ? 1 : 0
         visible: opacity > 0
@@ -1068,8 +1029,7 @@ ShellRoot {
         width: box.implicitWidth - 30
         height: box.themePicker ? box.implicitHeight - 30 : 0
         opacity: box.themePicker
-                 && !notificationModule.active
-                 && box.activeOsd === "" ? 1 : 0
+                 && !notificationModule.active ? 1 : 0
         visible: opacity > 0
 
         Behavior on opacity {
@@ -1097,6 +1057,74 @@ ShellRoot {
         id: clock
         precision: SystemClock.Minutes
       }
+    }
+
+    // OSD (volume, brightness, battery): drips out of the pill, see OsdDrop.qml.
+    // Outside the input mask on purpose: it is display only, clicks pass through
+    OsdDrop {
+      id: osdDrop
+      anchors.fill: parent
+      z: 1 // over the calendar, which is declared later
+      shown: box.activeOsd !== "" && !box.controlCenter
+             && !fullscreenActive && !notifFullscreenMode
+      unit: box.dpi
+      surface: box.color
+      shadow: Config.showShadows
+
+      // the volume icon leaves the bar and becomes the OSD's icon. Only while the bar is
+      // what the pill shows (not the launcher, a panel...)
+      findIcon: () => (box.activeOsd || box.lastOsd) === "volume" && box.volumeModule
+        && !box.calendarShown && row.opacity > 0.9 ? box.volumeModule.iconItem : null
+      iconShown: box.lastOsd === "volume"
+      iconText: box.volumeModule ? box.volumeModule.icon : ""
+      iconColor: box.volumeModule && box.volumeModule.muted ? box.volumeModule.mutedColor : Theme.fg
+      iconOffset: volumeOsd.iconOffset
+
+      // the calendar hangs from the pill too: drip from it when it's open
+      readonly property Item calendar: box.calendarShown ? calendarLoader.item : null
+      sourceWidth: calendar ? calendar.width : box.width * box.dpi
+      sourceHeight: calendar ? calendar.height : box.height * box.dpi
+      sourceRadius: calendar ? calendar.radius : box.radius * box.dpi
+      sourceBottom: calendar ? calendarLoader.y + calendar.height : box.y + box.height * box.dpi
+
+      // volume
+      OsdBar {
+          id: volumeOsd
+          drawIcon: false // the drop brings it
+          active: box.lastOsd === "volume"
+          icon: box.volumeModule ? box.volumeModule.icon : ""
+          iconColor: box.volumeModule && box.volumeModule.muted ? box.volumeModule.mutedColor : Theme.fg
+          percent: box.volumeModule ? Math.min(box.volumeModule.intendedVol / Config.maxVolume, 1.0) : 0
+          muted: box.volumeModule ? box.volumeModule.muted : false
+          barWidth: box.volumeModule && box.volumeModule.mutedColor ? 80 : 90
+          valueText: box.volumeModule ? (box.volumeModule.muted ? "muted" : box.volumeModule.intendedVol + "%") : ""
+      }
+
+      // brightness
+      OsdBar {
+          active: box.lastOsd === "brightness"
+          icon: brightnessModule.icon
+          percent: brightnessModule.percent
+          valueText: Math.round(brightnessModule.percent * 100) + "%"
+          barWidth: 100
+      }
+
+      // battery
+      OsdBar {
+        active: box.lastOsd === "battery"
+        icon: box.batteryIcon
+        iconColor: box.batteryIconColor
+        valueText: box.charging ? "Charging" : "Charging stopped"
+        barWidth: 0
+        spacing: 5 // gap between battery icon and text
+      }
+    }
+
+    Binding {
+      when: box.volumeModule !== null
+      target: box.volumeModule
+      property: "lent"
+      value: osdDrop.carrying
     }
 
     // secondary pill below the launcher for notifications that arrive while it is
@@ -1227,20 +1255,25 @@ ShellRoot {
 
   TimerAlarm { id: timerAlarm }
 
-  NotificationServer {
-    id: notifServer
-    keepOnReload: false
-    imageSupported: true
-    actionsSupported: true
-    actionIconsSupported: true
-    bodySupported: true
-    bodyMarkupSupported: true
-    bodyHyperlinksSupported: true
-    bodyImagesSupported: true
-    persistenceSupported: true
-    onNotification: notif => {
-      notif.tracked = true
-      notificationModule.enqueue(notif)
+  // only one process can own org.freedesktop.Notifications. Off = another daemon
+  // (Noctalia) shows them. Turning it off needs a restart to release the name
+  LazyLoader {
+    active: Config.notificationServer
+
+    NotificationServer {
+      keepOnReload: false
+      imageSupported: true
+      actionsSupported: true
+      actionIconsSupported: true
+      bodySupported: true
+      bodyMarkupSupported: true
+      bodyHyperlinksSupported: true
+      bodyImagesSupported: true
+      persistenceSupported: true
+      onNotification: notif => {
+        notif.tracked = true
+        notificationModule.enqueue(notif)
+      }
     }
   }
 
