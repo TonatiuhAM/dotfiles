@@ -216,11 +216,11 @@ tabla con el usuario antes de aplicarla**; es la propuesta por defecto.
   barra (`NotificationDrops.qml`, `NotificationDrop.qml`), línea de tiempo que se detiene con el
   cursor, texto completo y botones al pasar por encima. El clic avisa a la app y trae su ventana
   al frente (`NotificationOpener.qml`: Claude Code en kitty, WhatsApp Web, webs, apps).
-- **Notificaciones, parte 2, instalada, sin commit:** historial (`SUPER+ALT+N`,
+- **Notificaciones, parte 2, hecho:** historial (`SUPER+ALT+N`,
   `NotificationHistoryPanel.qml`) con pestañas por día, tarjetas por app, silenciar app, borrar
   y no molestar (`DndIndicator.qml` en la barra). Se guarda en
   `~/.local/state/chillpill/notifications.json`, máximo 300 (`NotificationHistory.qml`).
-- **Barra, instalada, sin commit:** solo workspaces en uso, texto más grande, hora siempre al
+- **Barra, hecho:** solo workspaces en uso, texto más grande, hora siempre al
   centro, red y volumen juntos; clic abre su panel y clic derecho apaga o silencia.
 - **Colores del wallpaper (§6.2, opción a), hecho:** Noctalia escribe la paleta en
   `~/.local/state/chillpill/wallpaper-colors.json` (plantilla `noctalia/templates/chillpill.json`)
