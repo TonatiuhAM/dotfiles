@@ -1,14 +1,28 @@
 import QtQuick
 
-// Microphone indicator: a drop that comes out of the left end of the main pill, spreads to
-// tell the mic is on, and folds back into a round icon that stays there while it's in use.
-// When the mic is released it spreads again to say so, and the pill drinks it back.
+// Microphone in use or screen being shared: a drop that comes out of the left end of the main
+// pill, spreads to tell so, and folds back into a round icon that stays there meanwhile.
+// When it ends it spreads again to say so, and the pill drinks it back.
 //
 // Same liquid and conventions as OsdDrop.qml: sizes are screen pixels, `unit` is box.dpi.
 Item {
   id: root
 
-  property bool active: false
+  property bool mic: false
+  property bool screen: false
+  readonly property bool active: mic || screen
+  // the last one to change is what the text is about
+  property bool aboutScreen: false
+  onMicChanged: { aboutScreen = false; Qt.callLater(regrow) }
+  onScreenChanged: { aboutScreen = true; Qt.callLater(regrow) }
+  // one joins or leaves while the other goes on. The first and the last go through activeChanged
+  function regrow() { if (active && wasActive && out && !enterAnim.running) grow(); wasActive = active }
+  property bool wasActive: false
+  // what's drawn: the ones in use, and the one that just ended while the text says so
+  readonly property bool showMic: mic || (!aboutScreen && (!active || spread > 0.02))
+  readonly property bool showScreen: screen || (aboutScreen && (!active || spread > 0.02))
+  property real second: showMic && showScreen ? 1 : 0 // room for the second icon
+  Behavior on second { NumberAnimation { duration: 220; easing.type: Easing.InOutCubic } }
   property real sourceLeft: 0   // left edge of the main pill, live while it animates
   property real sourceHeight: 0
   property real sourceRadius: 0
@@ -115,7 +129,8 @@ Item {
   property real labelW: label.implicitWidth + 14 * unit
   Behavior on labelW { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } // the two texts differ
   readonly property real dropH: size * (1 - 0.1 * stretch)
-  readonly property real dropW: size * (1 + 0.22 * stretch) + labelW * spread
+  readonly property real secondW: 21 * unit * second
+  readonly property real dropW: size * (1 + 0.22 * stretch) + secondW + labelW * spread
   readonly property real dropRight: sourceLeft + size - (size + restGap * unit) * travel
   readonly property real dropLeft: dropRight - dropW
   readonly property real centerY: sourceTop + barHeight * unit / 2
@@ -152,22 +167,38 @@ Item {
     height: root.dropH
     clip: true
 
+    // middle of the first icon; the second goes to its right
+    readonly property real iconX: (root.dropW - root.labelW * root.spread - root.secondW) / 2
+
     Text {
-      x: (root.dropW - root.labelW * root.spread) / 2 - width / 2
+      x: parent.iconX - width / 2
       anchors.verticalCenter: parent.verticalCenter
-      opacity: Math.min(1, root.settled * 2.5)
-      text: String.fromCodePoint(root.active ? 0xf036c : 0xf036d) // nf-md-microphone / -off
-      color: root.active ? Theme.ok : Theme.mutedFg
+      opacity: root.showMic ? Math.min(1, root.settled * 2.5) : 0
+      text: String.fromCodePoint(root.mic ? 0xf036c : 0xf036d) // nf-md-microphone / -off
+      color: root.mic ? Theme.ok : Theme.mutedFg
       font { family: Theme.nerdFontFamily; pixelSize: 15 * root.unit }
       Behavior on color { ColorAnimation { duration: 150 } }
+      Behavior on opacity { enabled: root.active; NumberAnimation { duration: 150 } }
+    }
+
+    Text {
+      x: parent.iconX + root.secondW - width / 2
+      anchors.verticalCenter: parent.verticalCenter
+      opacity: root.showScreen ? Math.min(1, root.settled * 2.5) : 0
+      text: String.fromCodePoint(root.screen ? 0xed18 : 0xed17) // screen-share / -off
+      color: root.screen ? Theme.ok : Theme.mutedFg
+      font { family: Theme.iconFontFamily; pixelSize: 15 * root.unit }
+      Behavior on color { ColorAnimation { duration: 150 } }
+      Behavior on opacity { enabled: root.active; NumberAnimation { duration: 150 } }
     }
 
     Text {
       id: label
-      x: root.size - 1 * root.unit
+      x: root.size + root.secondW - 1 * root.unit
       anchors.verticalCenter: parent.verticalCenter
       opacity: Math.max(0, Math.min(1, (root.spread - 0.4) / 0.6))
-      text: root.active ? "Micrófono activo" : "Micrófono desactivado"
+      text: root.aboutScreen ? (root.screen ? "Compartiendo pantalla" : "Pantalla sin compartir")
+          : root.mic ? "Micrófono activo" : "Micrófono desactivado"
       color: Theme.fg
       font { family: Theme.fontFamily; pixelSize: 10 * root.unit; weight: 600 }
     }

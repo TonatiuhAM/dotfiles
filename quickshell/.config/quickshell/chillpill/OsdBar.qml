@@ -19,6 +19,7 @@ Item {
     // its place in the row is kept
     property bool drawIcon: true
     readonly property real iconOffset: layout.x + valIcon.x + valIcon.width / 2 // from the center
+    readonly property real contentWidth: layout.implicitWidth
     property int defaultSpacing: spacing !== 0 ? spacing : 10
 
     // bar adjustments

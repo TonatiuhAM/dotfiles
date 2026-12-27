@@ -1,25 +1,14 @@
 # Modo híbrido: ChillPill es la barra y Noctalia solo da los servicios
-# (ajustes, algunos avisos y paneles de Wi-Fi/Bluetooth).
+# (ajustes y paneles de Wi-Fi/Bluetooth).
 # Para volver a Noctalia completo: borra este archivo y revisa atajos y autostart en hypr/.
 # Ojo: lo que se cambie en Ajustes (~/.local/state/noctalia/settings.toml) tiene prioridad.
 
 [bar.default]
 enabled = false
 
-# Volumen, brillo, Wi-Fi y canción los muestra ChillPill (OsdDrop.qml, MediaDrop.qml).
-# Lo demás sigue aquí hasta migrarlo
+# Todos los avisos en pantalla los muestra ChillPill (OsdDrop.qml, Notices.qml, MicDrop.qml)
 [osd]
-enabled = true
-
-[osd.kinds]
-volume = false
-volume_output = false
-brightness = false
-wifi = false
-media = false
-# Handy pega el texto con un teclado virtual (wtype) y Noctalia lo toma como un cambio
-# de distribución. Solo uso una, así que el aviso no hace falta
-keyboard_layout = false
+enabled = false
 
 # Bloquea hyprlock (hypridle.conf); dos lockers no pueden convivir
 [lockscreen]

@@ -474,7 +474,15 @@ ShellRoot {
       // (proportional to the bar height, so it scales with sliderHeight)
       property int sliderHitSlop: sliderHeight * 2
 
-      property string activeOsd: "" // volume, brightness, battery, wifi
+      property string activeOsd: "" // volume, brightness, battery, wifi, mic, notice
+      // the text of "notice", see Notices.qml
+      property var osdNotice: ({ icon: 0, text: "", on: true })
+      function showOsd(kind) {
+        if (controlCenter) return // the menu already shows it
+        activeOsd = kind
+        osdHideTimer.interval = Config.osdDuration
+        osdHideTimer.restart()
+      }
       // keeps the drop's content while it goes back into the pill
       property string lastOsd: ""
       onActiveOsdChanged: if (activeOsd !== "") lastOsd = activeOsd
@@ -1109,6 +1117,8 @@ ShellRoot {
     // Outside the input mask on purpose: it is display only, clicks pass through
     OsdDrop {
       id: osdDrop
+      // a device name can be long
+      restWidth: box.lastOsd === "notice" ? Math.max(200, noticeOsd.contentWidth + 36) : 200
       // centered in the pill, wherever it is
       x: box.x + box.width / 2 - width / 2
       width: parent.width
@@ -1160,7 +1170,7 @@ ShellRoot {
           percent: box.volumeModule ? Math.min(box.volumeModule.intendedVol / Config.maxVolume, 1.0) : 0
           muted: box.volumeModule ? box.volumeModule.muted : false
           barWidth: box.volumeModule && box.volumeModule.mutedColor ? 80 : 90
-          valueText: box.volumeModule ? (box.volumeModule.muted ? "muted" : box.volumeModule.intendedVol + "%") : ""
+          valueText: box.volumeModule ? (box.volumeModule.muted ? "Silencio" : box.volumeModule.intendedVol + "%") : ""
       }
 
       // brightness
@@ -1185,12 +1195,37 @@ ShellRoot {
         spacing: 5
       }
 
+      // microphone level
+      OsdBar {
+        active: box.lastOsd === "mic"
+        icon: String.fromCodePoint(notices.micMuted ? 0xed16 : 0xeaf0) // microphone, -off
+        iconFont: Theme.iconFontFamily
+        iconColor: notices.micMuted ? Theme.mutedFg : Theme.fg
+        percent: Math.min(1, notices.micVolume)
+        muted: notices.micMuted
+        mutedFg: Theme.mutedFg
+        barWidth: 80
+        valueText: notices.micMuted ? "Silencio" : Math.round(notices.micVolume * 100) + "%"
+      }
+
+      // Bluetooth, warm light, power profile... just an icon and what happened
+      OsdBar {
+        id: noticeOsd
+        active: box.lastOsd === "notice"
+        icon: box.osdNotice.icon ? String.fromCodePoint(box.osdNotice.icon) : ""
+        iconFont: Theme.iconFontFamily
+        iconColor: box.osdNotice.on ? Theme.accent : Theme.fg4
+        valueText: box.osdNotice.text
+        barWidth: 0
+        spacing: 5
+      }
+
       // battery
       OsdBar {
         active: box.lastOsd === "battery"
         icon: box.batteryIcon
         iconColor: box.batteryIconColor
-        valueText: box.charging ? "Charging" : "Charging stopped"
+        valueText: box.charging ? "Cargando" : "Ya no carga"
         barWidth: 0
         spacing: 5 // gap between battery icon and text
       }
@@ -1201,7 +1236,8 @@ ShellRoot {
       id: micDrop
       anchors.fill: parent
       z: 1
-      active: Config.micIndicator && micUsage.active
+      mic: Config.micIndicator && micUsage.active
+      screen: Config.micIndicator && notices.sharing
       opacity: box.opacity // hides along with the pill (fullscreen, pillOnHover)
       unit: box.dpi
       surface: box.surface
@@ -1281,9 +1317,7 @@ ShellRoot {
       readonly property double since: Date.now()
       function onWifiEnabledChanged() {
         if (Date.now() - since < 3000 || box.controlCenter) return
-        box.activeOsd = "wifi"
-        osdHideTimer.interval = Config.osdDuration
-        osdHideTimer.restart()
+        box.showOsd("wifi")
       }
     }
 
@@ -1356,6 +1390,15 @@ ShellRoot {
   TimerAlarm { id: timerAlarm }
 
   MicUsage { id: micUsage }
+
+  Notices {
+    id: notices
+    warm: nightLight.on
+    dnd: notificationModule.dndEnabled
+    recording: micUsage.active
+    onNotice: (icon, text, on) => { box.osdNotice = { icon: icon, text: text, on: on }; box.showOsd("notice") }
+    onMicLevel: box.showOsd("mic")
+  }
 
   // only one process can own org.freedesktop.Notifications. Off = another daemon
   // (Noctalia) shows them. Turning it off needs a restart to release the name
@@ -1492,7 +1535,7 @@ ShellRoot {
       }
 
       Text {
-        text: fsVolume.volModule ? (fsVolume.volModule.muted ? "muted" : fsVolume.volModule.intendedVol + "%") : ""
+        text: fsVolume.volModule ? (fsVolume.volModule.muted ? "Silencio" : fsVolume.volModule.intendedVol + "%") : ""
         color: Theme.fg
         font { family: Theme.fontFamily; pixelSize: 10 * box.dpi; weight: 600 }
         Layout.alignment: Qt.AlignVCenter
