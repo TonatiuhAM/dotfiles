@@ -132,7 +132,7 @@ Item {
     implicitWidth: 25
     implicitHeight: 25
     radius: 15
-    color: ma.containsMouse ? Theme.bg3 : Theme.bgD
+    color: ma.containsMouse ? Theme.bg4 : Theme.bg2
     opacity: enabled ? 1 : 0.5
     scale: ma.pressed ? 0.92 : (ma.containsMouse ? 1.03 : 1)
 
@@ -552,7 +552,7 @@ Item {
         visible: Layout.preferredHeight > 0.5
         clip: true
         radius: 14
-        color: Theme.bgD
+        color: Theme.bg2
         opacity: open ? 1 : 0
 
         Behavior on Layout.preferredHeight { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }

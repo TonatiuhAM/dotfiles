@@ -1,0 +1,12 @@
+{
+  "tokens": {
+    "primary": "{{colors.primary.dark.hex}}",
+    "on_primary": "{{colors.on_primary.dark.hex}}",
+    "tertiary": "{{colors.tertiary.dark.hex}}",
+    "error": "{{colors.error.dark.hex}}",
+    "on_surface": "{{colors.on_surface.dark.hex}}",
+    "on_surface_variant": "{{colors.on_surface_variant.dark.hex}}",
+    "outline": "{{colors.outline.dark.hex}}",
+    "on_secondary_fixed": "{{colors.on_secondary_fixed.dark.hex}}"
+  }
+}

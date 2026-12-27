@@ -1,5 +1,3 @@
-# Plantillas de colores de Noctalia.
-# "hyprland" genera ~/.config/hypr/noctalia.lua con la paleta actual;
-# hyprland.lua toma de ahí el color del borde de la ventana activa.
+# Los colores del fondo los genera ChillPill (chillpill/share/matugen), Noctalia no escribe nada.
 [theme.templates]
-builtin_ids = [ "hyprland" ]
+builtin_ids = []

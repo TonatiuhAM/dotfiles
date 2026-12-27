@@ -2,297 +2,289 @@ import Quickshell
 import Quickshell.Widgets
 import Quickshell.Io
 import QtQuick
-import QtQuick.Layouts
 import Qt.labs.folderlistmodel
 
-Rectangle {
-  id: wallpaperPopup
+// Wallpapers in a single row that goes round: the one in the middle is the one Enter puts.
+// scripts/wallpaper.sh does the work, and takes the colors from it too
+Item {
+  id: root
+
   property bool shown: false
-  property string selectedWallpaper: ""
-  property bool awwwMissing: false
-  property bool cwsMissing: false
-  anchors.fill: parent
-
-  onShownChanged: {
-    if (shown && wallpaperModel.status === FolderListModel.Ready) {
-      wallGrid.currentIndex = 0
-      wallGrid.forceActiveFocus()
-    }
-  }
-
-  color: Theme.bgD
-  radius: 18
-  visible: opacity > 0
-  opacity: shown ? 1 : 0
-  Behavior on opacity { NumberAnimation { duration: 225; easing.type: Easing.OutExpo } }
-  scale: shown ? 1 : 0.96
-  Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-  transformOrigin: Item.Center
   signal closeRequested()
 
-  readonly property string cacheDir: Quickshell.env("HOME") + "/.cache/chillpill-shell"
+  // the wallpaper in use, remembered by the script
+  property string current: ""
+  // thumbnails: opening a dozen 4K images each time is slow
+  property var thumbs: ({})
+  property string problem: ""
 
-  function applyWallpaper(path) {
-    wallpaperPopup.selectedWallpaper = "file://" + path
-    saveCurrentWallpaper(path)
-    if (Config.customWallpaperScript.trim() === "") {
-      Quickshell.execDetached(["awww", "img", "--transition-type", "random", path])
-    }
-    else {
-      let script = Config.customWallpaperScript
-      let cmd = script.includes("{path}")
-          ? script.replace(/["']?\{path\}["']?/g, "\"$1\"")
-          : script + " \"$1\"" // fallback for old-style configs without the placeholder
+  readonly property string script: Quickshell.shellDir + "/scripts/wallpaper.sh"
+  readonly property string directory: Config.wallpapersDir.replace("~", Quickshell.env("HOME"))
+
+  // --- the row ---
+  readonly property int count: files.count
+  readonly property real cardWidth: 304
+  readonly property real cardHeight: 171
+  readonly property real sideScale: 0.74
+  readonly property real gap: 12
+  // where the row is. It doesn't wrap, so that going from the last to the first keeps turning
+  property int target: 0
+  property real position: target
+  readonly property int index: count > 0 ? ((target % count) + count) % count : 0
+  property bool placed: false // starts at the current one, without travelling there
+  Behavior on position { enabled: root.placed; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+
+  function step(by) { if (count > 1) target += by }
+  function place() {
+    if (placed || !currentFile.known || files.status !== FolderListModel.Ready || count === 0) return
+    for (let i = 0; i < count; i++) if (files.get(i, "filePath") === current) target = i
+    placed = true
+  }
+  onCountChanged: place()
+
+  function prettyName(name) {
+    const s = name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim()
+    return s.charAt(0).toUpperCase() + s.slice(1)
+  }
+
+  function apply(path) {
+    if (!path || problem !== "") return
+    // detached: closing the panel unloads this item, and would kill a child Process
+    const custom = Config.customWallpaperScript.trim()
+    if (custom === "") {
+      Quickshell.execDetached([script, "set", path])
+    } else {
+      const cmd = custom.includes("{path}") ? custom.replace(/["']?\{path\}["']?/g, "\"$1\"") : custom + " \"$1\""
       Quickshell.execDetached(["sh", "-c", cmd, "_", path])
     }
-  }
-
-  function saveCurrentWallpaper(path) {
-    // execDetached, not a Process child: closeRequested() unloads this item right
-    // after applyWallpaper(), which kills a child Process before it ever runs
-    Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf %s "$2" > "$1/last_wallpaper"', "_", cacheDir, path])
-  }
-
-  function activateCurrent() {
-    var path = wallpaperModel.get(wallGrid.currentIndex, "filePath")
-    if (path) applyWallpaper(path)
+    current = path
     if (Config.wsCloseOnWallpaperSet) closeRequested()
   }
 
-  // check once whether awww exists on PATH, only if customWallpaperScript is empty string
-  Process {
-    id: awwwCheck
-    command: ["sh", "-c", "command -v awww"]
-    running: true
-    onExited: (code) => { wallpaperPopup.awwwMissing = (code !== 0 && Config.customWallpaperScript === "") }
-  }
-
-  Process {
-    id: cwsCheck
-    property string targetBin: {
-      let trimmed = Config.customWallpaperScript.trim()
-      let match = trimmed.match(/^"([^"]+)"|^'([^']+)'|^(\S+)/)
-      let bin = match ? (match[1] || match[2] || match[3] || "") : ""
-      return bin.replace(/^~/, Quickshell.env("HOME") || "")
+  clip: true // the row goes on past both ends
+  focus: true
+  Keys.onPressed: (event) => {
+    switch (event.key) {
+    case Qt.Key_Left: case Qt.Key_A: case Qt.Key_H:
+      if (event.key === Qt.Key_H && (event.modifiers & Qt.ControlModifier)) files.showHidden = !files.showHidden
+      else step(-1)
+      break
+    case Qt.Key_Right: case Qt.Key_D: case Qt.Key_L: step(1); break
+    case Qt.Key_Tab: step(1); break
+    case Qt.Key_Backtab: step(-1); break
+    case Qt.Key_Return: case Qt.Key_Enter: case Qt.Key_Space: apply(files.get(index, "filePath")); break
+    case Qt.Key_Escape: closeRequested(); break
+    default: return
     }
-    command: ["sh", "-c", "command -v \"$1\" >/dev/null 2>&1 || test -f \"$1\"", "_", targetBin]
-    running: targetBin !== ""
-    onExited: (code) => { wallpaperPopup.cwsMissing = (targetBin !== "" && code !== 0) }
-
-    onTargetBinChanged: {
-      if (targetBin === "") {
-        wallpaperPopup.cwsMissing = false
-      } else {
-        running = false
-        running = true
-      }
-    }
+    event.accepted = true
   }
 
   FolderListModel {
-    id: wallpaperModel
-    folder: "file://" + Config.wallpapersDir.replace("~", Quickshell.env("HOME"))
+    id: files
+    folder: "file://" + root.directory
     nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp"]
     showDirs: false
-    showHidden: false
     caseSensitive: false
     sortField: FolderListModel.Name
+    onStatusChanged: root.place()
+    onCountChanged: thumbsProc.running = true // a new image in the folder
+  }
 
-    onStatusChanged: {
-      if (status === FolderListModel.Ready && wallpaperPopup.shown) {
-        wallGrid.currentIndex = 0
-        wallGrid.forceActiveFocus()
+  FileView {
+    id: currentFile
+    property bool known: false
+    path: Quickshell.env("HOME") + "/.local/state/chillpill/last_wallpaper"
+    printErrors: false
+    watchChanges: true
+    onFileChanged: reload()
+    onLoaded: { root.current = text().trim(); known = true; root.place() }
+    onLoadFailed: { known = true; root.place() }
+  }
+
+  Process {
+    id: thumbsProc
+    running: true
+    command: [root.script, "thumbs", root.directory]
+    stdout: SplitParser {
+      onRead: (line) => {
+        const [image, thumb] = line.split("\t")
+        root.thumbs = Object.assign({}, root.thumbs, { [image]: thumb })
       }
     }
   }
 
-  ColumnLayout {
-    anchors.fill: parent
-    anchors.margins: 8
-    spacing: 15
-
-    // fallback: awww missing
-    Text {
-      visible: wallpaperPopup.awwwMissing
-      Layout.alignment: Qt.AlignHCenter
-      Layout.fillWidth: true
-      horizontalAlignment: Text.AlignHCenter
-      wrapMode: Text.WordWrap
-      color: Theme.warning
-      text: "awww not found on $PATH\ninstall it to apply wallpapers\nor use your own customWallpaperScript"
-      font { family: Theme.fontFamily; pixelSize: 11 }
+  Process {
+    running: Config.customWallpaperScript.trim() === ""
+    command: ["sh", "-c", "PATH=$PATH:$HOME/.local/share/cargo/bin; for p in awww matugen; do command -v $p >/dev/null || echo $p; done"]
+    stdout: StdioCollector {
+      onStreamFinished: root.problem = text.trim() === "" ? "" : "Falta instalar " + text.trim().split("\n").join(" y ")
     }
+  }
 
-    // fallback: cws missing
-    Text {
-      visible: wallpaperPopup.cwsMissing
-      Layout.alignment: Qt.AlignHCenter
-      Layout.fillWidth: true
-      horizontalAlignment: Text.AlignHCenter
-      wrapMode: Text.WordWrap
-      color: Theme.warning
-      text: "Custom wallpaper script/command not found\nMake sure '" + (cwsCheck.targetBin || Config.customWallpaperScript.trim()) + "' exists"
-      font { family: Theme.fontFamily; pixelSize: 11 }
+  // a notch of the wheel is one wallpaper; touchpads add up small amounts
+  WheelHandler {
+    property real pending: 0
+    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+    orientation: Qt.Vertical
+    onWheel: (event) => {
+      pending += Math.abs(event.angleDelta.x) > Math.abs(event.angleDelta.y) ? event.angleDelta.x : event.angleDelta.y
+      const steps = Math.trunc(pending / 120)
+      if (steps !== 0) { pending -= steps * 120; root.step(-steps) }
     }
+  }
 
-    // fallback: no wallpapers found
-    Text {
-      visible: (!wallpaperPopup.awwwMissing && !wallpaperPopup.cwsMissing)
-                && wallpaperModel.status === FolderListModel.Ready
-                && wallpaperModel.count === 0
-      Layout.alignment: Qt.AlignHCenter
-      Layout.fillWidth: true
-      horizontalAlignment: Text.AlignHCenter
-      wrapMode: Text.WordWrap
-      color: Theme.warning
-      text: "No wallpapers found in\n" + Config.wallpapersDir
-      font { family: Theme.fontFamily; pixelSize: 11 }
-    }
+  MouseArea { anchors.fill: parent } // between cards a click does nothing: below is the pill
 
-    GridView {
-      id: wallGrid
-      visible: (!wallpaperPopup.awwwMissing && !wallpaperPopup.cwsMissing) && wallpaperModel.count > 0
-      Layout.fillWidth: true
-      Layout.fillHeight: true
-      cellWidth: width / 3
-      cellHeight: 105
-      clip: true
-      model: wallpaperModel
-      boundsBehavior: Flickable.StopAtBounds
-      focus: true
-      keyNavigationEnabled: true
-      keyNavigationWraps: true
-      cacheBuffer: 400
-      Keys.onEscapePressed: wallpaperPopup.closeRequested()
-      Keys.onReturnPressed: wallpaperPopup.activateCurrent()
-      Keys.onEnterPressed: wallpaperPopup.activateCurrent()
+  Item {
+    id: row
+    width: parent.width
+    height: root.cardHeight
+    y: 16
 
-      Keys.onPressed: (event) => {
-        // Ctrl+H or . toggles dot-prefixed (hidden) wallpapers
-        if (event.key === Qt.Key_Period || ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_H)) {
-          wallpaperModel.showHidden = !wallpaperModel.showHidden
-          event.accepted = true
-          return
+    Repeater {
+      model: files
+
+      Item {
+        id: card
+        required property int index
+        required property string filePath
+        required property string fileName
+
+        // how far from the middle, going round the short way
+        readonly property real away: {
+          const d = ((index - root.position) % root.count + root.count) % root.count
+          return d > root.count / 2 ? d - root.count : d
         }
-        switch (event.key) {
-          case Qt.Key_W: wallGrid.moveCurrentIndexUp();    event.accepted = true; break
-          case Qt.Key_S: wallGrid.moveCurrentIndexDown();  event.accepted = true; break
-          case Qt.Key_A: wallGrid.moveCurrentIndexLeft();  event.accepted = true; break
-          case Qt.Key_D: wallGrid.moveCurrentIndexRight(); event.accepted = true; break
-        }
-      }
+        readonly property real near: 1 - Math.min(1, Math.abs(away)) // 1 in the middle
+        readonly property real size: root.sideScale + (1 - root.sideScale) * near
+        readonly property bool inUse: filePath === root.current
 
-      delegate: Item {
-        id: cell
-        width: wallGrid.cellWidth
-        height: wallGrid.cellHeight
-        property string wallUrl: "file://" + filePath
-        property bool isCurrent: GridView.isCurrentItem
-        property bool isSelected: wallpaperPopup.selectedWallpaper === wallUrl
+        // the first neighbor clears the big one, the rest are evenly spaced
+        readonly property real sideStep: root.cardWidth * root.sideScale + root.gap
+        readonly property real firstStep: root.cardWidth * (1 + root.sideScale) / 2 + root.gap
+        readonly property real shift: Math.sign(away) * (Math.min(1, Math.abs(away)) * firstStep + Math.max(0, Math.abs(away) - 1) * sideStep)
 
-        property int columns: 3
-        property real rowIdx: Math.floor(index / columns)
-        property real colIdx: index % columns
-        property real totalRows: Math.ceil(wallGrid.count / columns)
-        property real centerRow: (totalRows - 1) / 2
-        property real centerCol: (columns - 1) / 2
-        property real distFromCenter: Math.sqrt((rowIdx - centerRow) * (rowIdx - centerRow) + (colIdx - centerCol) * (colIdx - centerCol))
-
-        opacity: 0
-        scale: 0.4
-        transformOrigin: Item.Center
-
-        Component.onCompleted: {
-          if (Config.wsAnimation) {
-            entryAnim.start()
-          } else {
-            opacity = 1
-            scale = 1.0
-          }
-        }
-
+        // they come out of the middle one after another
+        property real entry: Config.wsAnimation ? 0 : 1
         SequentialAnimation {
-          id: entryAnim
-          PauseAnimation { duration: cell.distFromCenter * 50 }
-          ParallelAnimation {
-            NumberAnimation { target: cell; property: "opacity"; to: 1; duration: 250; easing.type: Easing.OutExpo }
-            NumberAnimation { target: cell; property: "scale"; to: 1.0; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 0.5 }
+          running: root.placed && Config.wsAnimation
+          PauseAnimation { duration: 90 + Math.min(3, Math.abs(card.away)) * 60 }
+          NumberAnimation { target: card; property: "entry"; to: 1; duration: 420; easing.type: Easing.OutCubic }
+        }
+
+        width: root.cardWidth
+        height: root.cardHeight
+        x: (row.width - width) / 2 + shift * (0.55 + 0.45 * entry)
+        z: near
+        scale: size * (0.8 + 0.2 * entry) * (area.pressed ? 0.97 : 1)
+        opacity: entry * (0.65 + 0.35 * near + (area.containsMouse ? 0.25 * (1 - near) : 0))
+        visible: Math.abs(shift) < (row.width + width) / 2
+        Behavior on scale { enabled: area.pressed; NumberAnimation { duration: 90 } }
+
+        ClippingRectangle {
+          anchors.fill: parent
+          radius: 18
+          color: Theme.bg3
+          Image {
+            anchors.fill: parent
+            source: root.thumbs[card.filePath] ? "file://" + root.thumbs[card.filePath].split("/").map(encodeURIComponent).join("/") : ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            smooth: true
+            mipmap: true
+            sourceSize.width: 800
+            opacity: status === Image.Ready ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 200 } }
           }
         }
 
+        // the ring marks the one Enter would put
         Rectangle {
-          id: thumbFrame
-          anchors.fill: parent
-          anchors.margins: 5
-          radius: 10
-          color: Theme.bg4
-          scale: (mouseArea.containsMouse || cell.isCurrent) ? 1.03 : 1.0
-          Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutExpo } }
+          anchors { fill: parent; margins: -4 }
+          radius: 22
+          color: "transparent"
+          border { width: 2; color: Theme.accent }
+          opacity: Math.max(0, card.near * 2 - 1)
+        }
 
-          ClippingRectangle {
-            anchors.fill: parent
-            radius: 10
-            color: Theme.transparent
-
-            Image {
-              anchors.fill: parent
-              source: wallUrl
-              fillMode: Image.PreserveAspectCrop
-              asynchronous: true
-              cache: true
-              sourceSize.width: 200
-              sourceSize.height: 150
-              onStatusChanged: {
-                if (status === Image.Error) console.log("FAILED:", wallUrl)
-              }
-            }
-
-            Rectangle {
-              anchors.fill: parent
-              color: mouseArea.containsMouse ? Theme.white : Theme.transparent
-              opacity: mouseArea.containsMouse ? 0.06 : 0
-              Behavior on opacity { NumberAnimation { duration: 115 } }
-            }
-
-            // filename shadowed bar
-            Rectangle {
-              anchors.left: parent.left
-              anchors.right: parent.right
-              anchors.bottom: parent.bottom
-              height: 32
-              opacity: (mouseArea.containsMouse || cell.isCurrent) ? 1 : 0
-              Behavior on opacity { NumberAnimation { duration: 250 } }
-              gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.transparent }
-                GradientStop { position: 1.0; color: Theme.fadeBottom }
-              }
-
-              Text {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.margins: 8
-                text: fileName.replace(/\.[^.]+$/, "")
-                color: Theme.white
-                elide: Text.ElideMiddle
-                font { family: Theme.fontFamily; pixelSize: 9 }
-              }
-            }
+        // the one in use
+        Rectangle {
+          anchors { right: parent.right; top: parent.top; margins: 10 }
+          width: 24
+          height: 24
+          radius: 12
+          color: Theme.accent
+          scale: card.inUse ? 1 : 0
+          Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+          Text {
+            anchors.centerIn: parent
+            text: String.fromCodePoint(0xea5e) // check
+            color: Theme.wsActiveFg
+            font { family: Theme.iconFontFamily; pixelSize: 15 }
           }
         }
 
         MouseArea {
-          id: mouseArea
+          id: area
           anchors.fill: parent
           hoverEnabled: true
           cursorShape: Qt.PointingHandCursor
+          // the ones at the sides come to the middle; the middle one is put
           onClicked: {
-            wallGrid.currentIndex = index
-            wallpaperPopup.applyWallpaper(filePath)
-            if (Config.wsCloseOnWallpaperSet) closeRequested()
+            const d = Math.round(card.away)
+            if (d === 0) root.apply(card.filePath)
+            else root.step(d)
           }
         }
       }
+    }
+  }
+
+  // the row fades into the panel at both ends
+  component Edge: Rectangle {
+    width: 70
+    // as tall as the small ones, so it stays clear of the panel's round corners
+    height: root.cardHeight * root.sideScale + 4
+    y: row.y + (row.height - height) / 2
+    z: 2
+  }
+  Edge {
+    gradient: Gradient {
+      orientation: Gradient.Horizontal
+      GradientStop { position: 0; color: Theme.bg }
+      GradientStop { position: 1; color: Qt.alpha(Theme.bg, 0) }
+    }
+  }
+  Edge {
+    anchors.right: parent.right
+    gradient: Gradient {
+      orientation: Gradient.Horizontal
+      GradientStop { position: 0; color: Qt.alpha(Theme.bg, 0) }
+      GradientStop { position: 1; color: Theme.bg }
+    }
+  }
+
+  Column {
+    anchors { horizontalCenter: parent.horizontalCenter; top: row.bottom; topMargin: 14 }
+    width: parent.width - 60
+    spacing: 3
+    Text {
+      width: parent.width
+      horizontalAlignment: Text.AlignHCenter
+      text: root.count > 0 ? root.prettyName(files.get(root.index, "fileName") || "") : "No hay fondos en " + Config.wallpapersDir
+      textFormat: Text.PlainText
+      elide: Text.ElideRight
+      color: Theme.fg
+      font { family: Theme.fontFamily; pixelSize: 12; weight: 700 }
+    }
+    Text {
+      width: parent.width
+      horizontalAlignment: Text.AlignHCenter
+      text: root.problem !== "" ? root.problem
+          : root.count === 0 ? ""
+          : (files.get(root.index, "filePath") === root.current ? "En uso" : "Enter para ponerlo") + "  ·  " + (root.index + 1) + " de " + root.count
+      color: root.problem !== "" ? Theme.warning : Theme.fg4
+      font { family: Theme.fontFamily; pixelSize: 9 }
     }
   }
 }

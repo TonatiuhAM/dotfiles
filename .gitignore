@@ -1,4 +1,4 @@
 .zcompdump*
 
-# Generado por Noctalia (plantilla "hyprland") en cada cambio de paleta
-hypr/.config/hypr/noctalia.lua
+# Generado por ChillPill (scripts/wallpaper.sh) en cada cambio de fondo
+hypr/.config/hypr/wallpaper_colors.lua

@@ -13,9 +13,9 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
 
 	-- Iniciadores de aplicaciones
-	-- hl.exec_cmd("awww-daemon") -- desactivado: Noctalia maneja el wallpaper
+	hl.exec_cmd(var.chillpill .. "/scripts/wallpaper.sh restore") -- awww con el último fondo
 	-- Modo híbrido: ChillPill es la barra y Noctalia, sin barra, da los servicios
-	hl.exec_cmd("noctalia") -- notificaciones, control center, Wi-Fi/Bluetooth, wallpaper
+	hl.exec_cmd("noctalia") -- notificaciones, control center, Wi-Fi/Bluetooth
 	hl.exec_cmd(var.chillpillRun) -- barra, launcher, OSD, portapapeles, menú de energía
 	hl.exec_cmd("wl-paste --type text --watch cliphist store")
 	hl.exec_cmd("wl-paste --type image --watch cliphist store")

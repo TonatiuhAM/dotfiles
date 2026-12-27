@@ -10,12 +10,10 @@ require("modules/gestures")
 
 local colors = require('themes.catppuccin-mocha')
 
--- Colores de Noctalia (plantilla "hyprland" genera ./noctalia.lua con la paleta actual).
--- Si aún no existe (o Noctalia no está), se usa el teal de Catppuccin.
--- Nota: mantener 'require("noctalia")' en este archivo evita que la plantilla
--- agregue su propio apply_theme() al final (ese también pinta el borde inactivo).
-local ok_noctalia, noctalia = pcall(require, "noctalia")
-local active_border = (ok_noctalia and noctalia.colors.primary) or colors.teal
+-- Colores del fondo de pantalla: ChillPill genera ./wallpaper_colors.lua al cambiarlo
+-- (scripts/wallpaper.sh). Si aún no existe, se usa el teal de Catppuccin.
+local ok_wallpaper, wallpaper = pcall(require, "wallpaper_colors")
+local active_border = (ok_wallpaper and wallpaper.primary) or colors.teal
 
 -- CONFIGURACIÓN PRINCIPAL
 hl.config({

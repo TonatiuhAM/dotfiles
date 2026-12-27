@@ -20,6 +20,8 @@ setsid -f noctalia >/dev/null 2>&1
 # ChillPill (la barra; Noctalia corre sin barra y da los servicios)
 # (sin argumentos qs cargaría ~/.config/quickshell/shell.qml, la barra vieja)
 CHILLPILL="$HOME/.config/quickshell/chillpill"
+# Fondo de pantalla: arranca awww si se cayó y pone el último
+"$CHILLPILL/scripts/wallpaper.sh" restore
 QML_IMPORT_PATH="$CHILLPILL/build/qml" nohup qs -p "$CHILLPILL" >/dev/null 2>&1 &
 
 # Si en el futuro regresas a waybar, hazlo igual:

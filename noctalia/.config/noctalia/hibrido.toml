@@ -1,5 +1,5 @@
 # Modo híbrido: ChillPill es la barra y Noctalia solo da los servicios
-# (notificaciones, control center, Wi-Fi/Bluetooth, wallpaper y colores).
+# (ajustes, algunos avisos y paneles de Wi-Fi/Bluetooth).
 # Para volver a Noctalia completo: borra este archivo y revisa atajos y autostart en hypr/.
 # Ojo: lo que se cambie en Ajustes (~/.local/state/noctalia/settings.toml) tiene prioridad.
 
@@ -42,3 +42,7 @@ mic_filter_regex = ".*"
 # Las notificaciones las recibe ChillPill (NotificationModule.qml): solo puede haber uno
 [notification]
 enable_daemon = false
+
+# El fondo y los colores los lleva ChillPill (scripts/wallpaper.sh: awww y matugen)
+[wallpaper]
+enabled = false

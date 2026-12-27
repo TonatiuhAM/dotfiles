@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import "./Config.qml"
+import "WallpaperPalette.js" as WallpaperPalette
 
 Singleton {
     id: themeRoot
@@ -18,7 +19,20 @@ Singleton {
     // don't show up as theme cards
     property string cacheDir: Quickshell.env("HOME") + "/.cache/chillpill-shell"
     property string themeDir: Quickshell.shellDir + "/share/themes"
-    property string themeFile: activeTheme ? themeDir + "/" + activeTheme + ".json" : ""
+    // "wallpaper" isn't a preset: its colors come from the wallpaper. scripts/wallpaper.sh
+    // writes them when it changes (matugen, share/matugen) and WallpaperPalette.js builds the theme
+    readonly property string wallpaperFile: Quickshell.env("HOME") + "/.local/state/chillpill/wallpaper-colors.json"
+    property bool wallpaperMissing: false // nobody has written it yet
+    property string themeFile: activeTheme === "" ? ""
+        : fileOf(activeTheme === "wallpaper" && wallpaperMissing ? "catppuccin-mocha" : activeTheme)
+
+    function fileOf(name) {
+        return name === "wallpaper" ? wallpaperFile : themeDir + "/" + name + ".json"
+    }
+    function parsePreset(text) {
+        const data = JSON.parse(text)
+        return data.tokens ? WallpaperPalette.build(data.tokens) : data
+    }
     property var themePreset: {}
     property bool themeLoaded: false
 
@@ -35,9 +49,9 @@ Singleton {
             // the whole listing arrives at once; a SplitParser would fire per
             // line and leave only the last name in the list
             onStreamFinished: {
-                themeRoot.themeNames = this.text.trim().split("\n")
+                themeRoot.themeNames = ["wallpaper"].concat(this.text.trim().split("\n")
                     .map(n => n.trim())
-                    .filter(n => n !== "")
+                    .filter(n => n !== ""))
             }
         }
     }
@@ -58,12 +72,10 @@ Singleton {
         // scripts/ sits next to shell.qml (symlink in the repo, real dir when installed)
         themeSaveProc.command = ["python3", Quickshell.shellDir + "/scripts/set_theme.py", name]
         themeSaveProc.running = true
-        themeLoadTimer.start()
     }
 
     Component.onCompleted: {
         scanThemes()
-        themeLoadTimer.start()
     }
 
     FileView {
@@ -72,10 +84,12 @@ Singleton {
         preload: true
         watchChanges: true
         onLoaded: themeRoot.applyPreset()
-        onFileChanged: themeRoot.applyPreset()
+        onFileChanged: reload()
         onLoadFailed: {
+            if (activeTheme === "wallpaper" && !wallpaperMissing) { wallpaperMissing = true; return }
             // no preset file (default theme or typo'd name): fall back to defaults
             themeRoot.themePreset = {}
+            themeRoot.fadeTo = {}
             themeRoot.themeLoaded = activeTheme !== ""
         }
     }
@@ -84,34 +98,49 @@ Singleton {
     // (a plain FileView has no adapter, so data() is raw bytes: parse the text)
     function applyPreset() {
         if (activeTheme === "") {
+            fadeAnim.stop()
             themePreset = {}
+            fadeTo = {}
             themeLoaded = false
             return
         }
+        let next
         try {
-            themePreset = JSON.parse(themeFileView.text())
+            next = parsePreset(themeFileView.text())
         } catch (e) {
             console.warn("theme preset parse failed:", activeTheme, e)
-            themePreset = {}
+            return // half written? keep the one there is
         }
+        const first = !themeLoaded
         themeLoaded = true
+        if (JSON.stringify(next) === JSON.stringify(fadeTo)) return
+        fadeFrom = themePreset || {}
+        fadeTo = next
+        fadeAnim.stop()
+        if (first) { themePreset = next; return }
+        fade = 0
+        fadeAnim.start()
     }
 
-    // initial load (FileView reads async, so retry once the file is in memory)
-    Timer {
-        id: themeLoadTimer
-        interval: 120
-        repeat: false
-        onTriggered: themeRoot.applyPreset()
+    // from one theme to the next, about as long as the wallpaper takes to change
+    property var fadeFrom: ({})
+    property var fadeTo: ({})
+    property real fade: 1
+    onFadeChanged: if (fadeAnim.running || fade === 1)
+        themePreset = fade < 1 ? WallpaperPalette.between(fadeFrom, fadeTo, fade) : fadeTo
+    NumberAnimation {
+        id: fadeAnim
+        target: themeRoot
+        property: "fade"
+        to: 1
+        duration: 900
+        easing.type: Easing.InOutQuad
     }
 
     onActiveThemeChanged: {
-        themeRoot.themePreset = {}
-        themeRoot.themeLoaded = false
-        if (activeTheme) {
-            scanThemes()
-            themeLoadTimer.start()
-        }
+        wallpaperMissing = false
+        if (activeTheme === "") applyPreset()
+        else scanThemes()
     }
 
     // read a theme preset color, falling back to the built-in default when the

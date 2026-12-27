@@ -32,6 +32,7 @@ add Qt6ImageFormats qt6-imageformats optional qt6-imageformats qt6-imageformats 
 add holidays holidays optional holidays python3-holidays "Calendar event dates (Python / PIP package)"   $(holpy && echo true || echo false) "sudo python3 -m pip uninstall holidays -y --break-system-packages"
 add cava cava optional cava cava "Audio visualizer"                                             $(bin cava && echo true || echo false)
 add awww awww optional awww awww "Wallpaper backend"                                              $(bin awww && echo true || echo false)
+add matugen matugen optional matugen matugen "Colors from the wallpaper" $(bin matugen && echo true || echo false)
 
 add quickshell quickshell runtime quickshell quickshell "Quickshell runtime (qs)"               $(bin qs && echo true || echo false)
 add chillpill chillpill-shell runtime chillpill-shell chillpill-shell "Main shell process"       $(pgrep -f "qs -p .*chillpill/?$" >/dev/null 2>&1 && echo true || echo false)

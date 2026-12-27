@@ -287,14 +287,14 @@ Item {
 
         FileView {
           id: presetView
-          path: Theme.themeDir + "/" + row.modelData + ".json"
+          path: Theme.fileOf(row.modelData)
           preload: true
           onLoaded: row.refresh()
           onFileChanged: row.refresh()
         }
         function refresh() {
           let o = {}
-          try { o = JSON.parse(presetView.text()) } catch (e) { o = {} }
+          try { o = Theme.parsePreset(presetView.text()) } catch (e) { o = {} }
           row.d = o
         }
         Component.onCompleted: refresh()
