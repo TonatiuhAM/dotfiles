@@ -86,13 +86,14 @@ vim.diagnostic.config {
 vim.o.splitright = true
 vim.o.splitbelow = true
 
--- [[ Mensajes (ui2, experimental en 0.12) ]]
+-- [[ Mensajes (ui2, experimental) ]]
 -- Destinos: 'msg' = popup en la esquina, 'pager' = ventana con scroll, 'cmd' = línea de comandos.
 -- El `:` como caja flotante lo pone tiny-cmdline (tona/plugins/ui.lua).
+vim.opt.messagesopt:append 'timeout:5000' -- el popup dura 5 s (desde 0.13 va aquí, no en ui2)
 require('vim._core.ui2').enable {
   msg = {
-    target = 'msg', -- por defecto: mensajes cortos al popup de la esquina
     targets = {
+      default = 'msg', -- por defecto: mensajes cortos al popup de la esquina
       -- Lo que escribo en `:` sale en la línea de comandos, sea del tipo que sea
       -- (Enter lo pasa al pager). El trigger tiene prioridad sobre el kind.
       typed_cmd = 'cmd',
@@ -118,8 +119,11 @@ require('vim._core.ui2').enable {
       shell_err = 'pager',
       shell_ret = 'pager',
       progress = 'pager',
+      -- …salvo el progreso interno de Neovim (autocompletado, guardar, indentar): desde
+      -- 0.13 llega como `progress` con id "nvim.*" y el pager robaría el foco al editar.
+      ['^nvim%.'] = 'cmd',
     },
-    msg = { height = 0.3, timeout = 5000 }, -- popup: hasta 30% de alto, 5 s
+    msg = { height = 0.3 }, -- popup: hasta 30% de alto
     pager = { height = 0.5 }, -- pager: hasta media pantalla
   },
 }

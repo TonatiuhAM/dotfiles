@@ -1,5 +1,6 @@
 -- netrw nativo como explorador por defecto; netrw.nvim le agrega iconos.
 -- Las variables de netrw deben existir antes de que se abra cualquier directorio.
+vim.g.loaded_nvim_dir_plugin = 1 -- desde 0.13 `nvim <dir>` usa un listado nativo plano; esto devuelve netrw
 vim.g.netrw_liststyle = 3 -- vista de árbol
 local MIN_WIDTH, MAX_WIDTH = 25, 40 -- ancho (%) del panel de :Lexplore; ver fit_lexplore
 vim.g.netrw_winsize = MIN_WIDTH
@@ -86,7 +87,7 @@ local function fit_lexplore(win)
   local min = math.floor(vim.o.columns * MIN_WIDTH / 100)
   local max = math.floor(vim.o.columns * MAX_WIDTH / 100)
   local width = longest + 2 + 2 -- signcolumn (iconos de primer nivel) + margen
-  vim.api.nvim_win_set_width(win, math.min(math.max(width, min), max))
+  vim.api.nvim_win_resize(win, math.min(math.max(width, min), max), -1)
 end
 vim.api.nvim_create_autocmd('OptionSet', {
   pattern = { 'modified', 'winfixwidth' }, -- redibujo del árbol / apertura de :Lexplore

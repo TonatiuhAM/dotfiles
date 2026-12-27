@@ -78,7 +78,16 @@ end, { desc = 'Toggle Conceallevel' })
 
 -- ── Ventanas y buffers ─────────────────────────────────────
 vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
-vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
+-- <C-l> también es el atajo nativo (0.13) para quitar los multicursores: si hay
+-- alguno en el buffer los borra; si no, cambia a la ventana derecha.
+local mcursor_ns = vim.api.nvim_create_namespace 'nvim.multicursor'
+vim.keymap.set('n', '<C-l>', function()
+  if #vim.api.nvim_buf_get_extmarks(0, mcursor_ns, 0, -1, { limit = 1 }) > 0 then
+    vim.api.nvim_buf_clear_namespace(0, mcursor_ns, 0, -1)
+  else
+    vim.cmd.wincmd 'l'
+  end
+end, { desc = 'Quitar multicursores / ventana derecha' })
 vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
 vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
 
