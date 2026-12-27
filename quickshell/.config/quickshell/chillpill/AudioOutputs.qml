@@ -37,9 +37,9 @@ Singleton {
 
   // short name for the pill and the first line of a row
   function labelOf(node) {
-    if (!node) return "No output"
+    if (!node) return "Sin salida"
     switch (kindOf(node)) {
-      case "analog": return "Speakers" // "Starship/Matisse HD Audio..." is too long for the pill
+      case "analog": return "Bocinas" // "Starship/Matisse HD Audio..." is too long for the pill
       case "hdmi": return "HDMI"
       default: return node.description || node.nickname || node.name
     }

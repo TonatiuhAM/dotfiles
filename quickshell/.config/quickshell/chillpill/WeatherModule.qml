@@ -34,8 +34,8 @@ Singleton {
   readonly property real windSpeed: pick(current.windspeedKmph, current.windspeedMiles)
   readonly property var forecast: forecastRaw.map(day => ({
     date: day.date,
-    maxTemp: pick(day.maxtempC, day.maxtempF),
-    minTemp: pick(day.mintempC, day.mintempF),
+    maxTemp: pick(day.maxTempC, day.maxTempF),
+    minTemp: pick(day.minTempC, day.minTempF),
     iconGlyph: day.iconGlyph,
     iconColor: day.iconColor
   }))

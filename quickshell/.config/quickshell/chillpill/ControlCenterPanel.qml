@@ -3,19 +3,21 @@ import Quickshell.Io
 import QtQuick
 
 // contents of the control center, the general menu, instantiated by shell.qml: a stack of
-// blocks with the user, date and weather, buttons, computer and batteries, volume and tray.
+// blocks with the user, date, buttons, computer and batteries, volume and tray, and beside it
+// the calendar with the weather under it.
 // Music and notifications have their own places (MediaPanel.qml, NotificationHistoryPanel.qml)
 Item {
   id: root
 
   // height it needs; the pill takes it from here
-  readonly property real wantedHeight: contents.implicitHeight + 8
+  readonly property real wantedHeight: Math.max(contents.implicitHeight, calendar.height + 8 + weather.implicitHeight) + 8
+  readonly property real sideWidth: 236
 
   Process { id: brightnessSetProc; running: false }
 
   Column {
     id: contents
-    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 4 }
+    anchors { left: parent.left; right: side.left; top: parent.top; margins: 4; rightMargin: 8 }
     spacing: 8
 
     CcInfo {
@@ -27,8 +29,7 @@ Item {
       stats.parent: statsSlot
       visible: false
       onPowerRequested: { box.controlCenter = false; box.powerMenu = true }
-      onDateClicked: box.toggleCalendar()
-      onWeatherClicked: box.toggleWeather()
+      onDateClicked: calendar.resetView()
     }
 
     Item { id: headerSlot; width: parent.width; height: info.header.height }
@@ -80,6 +81,26 @@ Item {
     CcTray {
       width: parent.width
       hostWindow: panelWindow
+    }
+  }
+
+  Item {
+    id: side
+    anchors { right: parent.right; top: parent.top; margins: 4 }
+    width: root.sideWidth
+    height: root.wantedHeight - 8
+
+    CalendarBox {
+      id: calendar
+      width: parent.width
+      active: box.controlCenter
+      now: clock.date
+    }
+    // down to where the other column ends
+    WeatherBox {
+      id: weather
+      width: parent.width
+      anchors { top: calendar.bottom; topMargin: 8; bottom: parent.bottom }
     }
   }
 }

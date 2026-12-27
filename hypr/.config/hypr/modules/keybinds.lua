@@ -27,6 +27,7 @@ hl.bind("SUPER + N", hl.dsp.exec_cmd(var.chillpillIpc .. " controlCenter toggle"
 hl.bind("SUPER + W", hl.dsp.exec_cmd(var.chillpillIpc .. " wallpaperSwitcher toggle"))
 hl.bind("SUPER + ALT + B", hl.dsp.exec_cmd(var.chillpillIpc .. " bluetoothState toggle"))
 hl.bind("SUPER + ALT + W", hl.dsp.exec_cmd(var.chillpillIpc .. " wifiState toggle"))
+hl.bind("SUPER + ALT + V", hl.dsp.exec_cmd(var.chillpillIpc .. " audioOutputState toggle")) -- sonido: salida, micrófono y apps
 
 -- Dueño: Noctalia (paneles: clipboard, control-center, launcher, session, tray-drawer, wallpaper)
 local noctalia = "noctalia msg "

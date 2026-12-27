@@ -1,7 +1,7 @@
 import Quickshell
 import QtQuick
 
-// What the control center tells: who and since when, date and weather, and how the computer
+// What the control center tells: who and since when, the date, and how the computer
 // and its wireless devices are doing. Two pieces: `header` goes above the buttons, `stats` below.
 Item {
   id: root
@@ -13,7 +13,6 @@ Item {
 
   signal powerRequested()
   signal dateClicked()
-  signal weatherClicked()
 
   SystemUsage { id: usage; active: root.active }
 
@@ -171,37 +170,15 @@ Item {
       }
     }
 
-    Row {
-      spacing: root.gap
-      Block {
-        width: (headerBlock.width - root.gap) * 0.56
-        clickable: true
-        onClicked: root.dateClicked()
-        TwoLines {
-          anchors { left: parent.left; right: parent.right; margins: 14; verticalCenter: parent.verticalCenter }
-          first: root.days[clock.date.getDay()]
-          second: clock.date.getDate() + " de " + root.months[clock.date.getMonth()] + " de " + clock.date.getFullYear()
-        }
-      }
-      Block {
-        width: (headerBlock.width - root.gap) * 0.44
-        clickable: true
-        onClicked: root.weatherClicked()
-        Text {
-          id: sky
-          x: 14
-          width: 24
-          anchors.verticalCenter: parent.verticalCenter
-          horizontalAlignment: Text.AlignHCenter
-          text: WeatherModule.iconGlyph
-          color: WeatherModule.iconColor
-          font { family: Theme.nerdFontFamily; pixelSize: 19 }
-        }
-        TwoLines {
-          anchors { left: sky.right; leftMargin: 10; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-          first: WeatherModule.hasData ? Math.round(WeatherModule.temp) + WeatherModule.tempUnit : "--"
-          second: WeatherModule.hasData ? WeatherModule.summary : WeatherModule.loading ? "Cargando" : "Sin datos"
-        }
+    // a click takes the calendar back to today
+    Block {
+      width: headerBlock.width
+      clickable: true
+      onClicked: root.dateClicked()
+      TwoLines {
+        anchors { left: parent.left; right: parent.right; margins: 14; verticalCenter: parent.verticalCenter }
+        first: root.days[clock.date.getDay()]
+        second: clock.date.getDate() + " de " + root.months[clock.date.getMonth()] + " de " + clock.date.getFullYear()
       }
     }
   }

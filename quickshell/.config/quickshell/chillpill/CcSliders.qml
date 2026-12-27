@@ -87,7 +87,7 @@ Column {
 
     Text {
       id: volVal
-      text: volMuted ? "muted" : Math.round(volPercent) + "%"
+      text: volMuted ? "mudo" : Math.round(volPercent) + "%"
       color: Theme.fg
       font.family: Theme.fontFamily
       font.pixelSize: 10

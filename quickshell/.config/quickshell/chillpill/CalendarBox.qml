@@ -1,275 +1,169 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
-import QtQuick.Layouts
 
+// The month, as a square block of the general menu. A click on its title goes back to today.
+// With holidays on (Config), their days are marked and the title tells which one it is.
 Rectangle {
-  id: calendarPopup
-  property bool shown: false
-  property var holidays: ({})       // "YYYY-M-D" -> holiday name
-  property int tooltipDay: -1       // which day's tooltip is open, -1 = none
-  // the calendar owns its month/year state, it used to live in the mini
-  // dashboard's Datetime which is unloaded while the dashboard is closed
-  property int viewYear: new Date().getFullYear()
-  property int viewMonth: new Date().getMonth()
+  id: root
 
-  readonly property var monthNames: ["January","February","March","April","May","June","July","August","September","October","November","December"]
-  readonly property var dayNames: ["Su","Mo","Tu","We","Th","Fr","Sa"]
+  property bool active: false // the menu is open
+  property date now: new Date()
+  property int viewYear: now.getFullYear()
+  property int viewMonth: now.getMonth()
+  readonly property var months: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
+  readonly property bool atToday: viewYear === now.getFullYear() && viewMonth === now.getMonth()
 
-  function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate() }
-  function firstDayOfMonth(y, m) { return new Date(y, m, 1).getDay() }
-  function resetView() {
-    viewYear = new Date().getFullYear()
-    viewMonth = new Date().getMonth()
+  height: width
+  radius: 16
+  color: Theme.bg2
+
+  function resetView(): void { viewYear = now.getFullYear(); viewMonth = now.getMonth() }
+  function go(delta): void {
+    const d = new Date(viewYear, viewMonth + delta, 1)
+    viewYear = d.getFullYear()
+    viewMonth = d.getMonth()
   }
-  visible: opacity > 0
-  opacity: shown ? 1 : 0
-  width: 225 * box.dpi
-  height: daysGrid.y + daysGrid.height + 12 * box.dpi
-  x: 0
-  y: 0    // the loader positions this popup, see calendarLoader in shell.qml
-  color: Theme.bg
-  radius: 18 * box.dpi
-  layer.enabled: Config.showShadows
-  layer.effect: PanelShadow {}
-  Behavior on opacity { NumberAnimation { duration: 225; easing.type: Easing.OutExpo } }
-  Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
+  // always opens on today
+  onActiveChanged: if (active) { resetView(); if (holidaysEnabled) holidaysFile.reload() }
 
-  onShownChanged: if (shown) holidayLoader.ensureLoaded()
-
-  property bool holidaysEnabled: Config.holidaysUsable()
+  // --- holidays, kept on disk by year ---
+  property var holidays: ({}) // "YYYY-M-D" -> name
+  property string hoveredHoliday: ""
+  readonly property bool holidaysEnabled: Config.holidaysUsable()
+  readonly property string cachePath: holidaysEnabled
+    ? Quickshell.env("HOME") + "/.cache/chillpill-shell/" + Config.holidaysCacheName(viewYear) : ""
   property bool fetchFailed: false
-  property string cachePath: holidaysEnabled
-    ? `${Quickshell.env("HOME")}/.cache/chillpill-shell/${Config.holidaysCacheName(calendarPopup.viewYear)}`
-    : ""
-
-  // toggling holidays off must clear the highlighted days too
-  onHolidaysEnabledChanged: {
-    if (!holidaysEnabled) {
-      holidays = ({})
-      tooltipDay = -1
-      fetchFailed = false
-    } else if (shown) {
-      fetchFailed = false
-      holidaysFile.reload()
-    }
-  }
+  onCachePathChanged: { fetchFailed = false; holidays = {}; hoveredHoliday = "" }
 
   FileView {
     id: holidaysFile
-    path: calendarPopup.cachePath
-    watchChanges: false
-    onLoaded: {
-      try { holidays = JSON.parse(text()) }
-      catch (e) { holidays = {} }
-    }
-    onLoadFailed: {
-      if (calendarPopup.holidaysEnabled && !calendarPopup.fetchFailed) {
-        holidayFetcher.running = true
-      }
-    }
+    path: root.cachePath
+    printErrors: false
+    onLoaded: { try { root.holidays = JSON.parse(text()) } catch (e) { root.holidays = {} } }
+    onLoadFailed: if (root.active && root.holidaysEnabled && !root.fetchFailed) fetcher.running = true
   }
-
-  function holidayArgs() {
-    const a = [
-      Quickshell.shellDir + "/scripts/calendar_events.py",
-      Config.country.trim(),
-      calendarPopup.viewYear.toString(),
-      calendarPopup.cachePath
-    ]
-    if (Config.holidaysAllCategories) a.push("--all")
-    else if (Config.holidaysCategories.trim()) a.push("--categories", Config.holidaysCategories.trim())
-    const sub = Config.holidaysSubdiv.trim()
-    if (sub) a.push("--subdiv", sub)
-    return a
-  }
-
   Process {
-    id: holidayFetcher
-    command: calendarPopup.holidayArgs()
-    onExited: (code) => {
-      if (code === 0) {
-        calendarPopup.fetchFailed = false
-        holidaysFile.reload()
-      } else {
-        calendarPopup.fetchFailed = true
-      }
+    id: fetcher
+    command: {
+      const args = [Quickshell.shellDir + "/scripts/calendar_events.py", Config.country.trim(), String(root.viewYear), root.cachePath]
+      if (Config.holidaysAllCategories) args.push("--all")
+      else if (Config.holidaysCategories.trim()) args.push("--categories", Config.holidaysCategories.trim())
+      if (Config.holidaysSubdiv.trim()) args.push("--subdiv", Config.holidaysSubdiv.trim())
+      return args
+    }
+    onExited: (code) => { root.fetchFailed = code !== 0; if (code === 0) holidaysFile.reload() }
+  }
+
+  // clicks stay here (the menu closes with the ones outside its blocks); the wheel changes month
+  MouseArea { anchors.fill: parent; onWheel: (wheel) => root.go(wheel.angleDelta.y > 0 ? -1 : 1) }
+
+  component Arrow: Item {
+    id: arrow
+    property string icon
+    signal clicked()
+    width: 28
+    height: 28
+    Rectangle {
+      anchors.fill: parent
+      radius: 14
+      color: Theme.bg4
+      opacity: arrowArea.containsMouse ? 1 : 0
+      Behavior on opacity { NumberAnimation { duration: 120 } }
+    }
+    Text {
+      anchors.centerIn: parent
+      text: arrow.icon
+      color: Theme.fg4
+      scale: arrowArea.pressed ? 0.8 : 1
+      font { family: Theme.iconFontFamily; pixelSize: 15 }
+    }
+    MouseArea {
+      id: arrowArea
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: arrow.clicked()
     }
   }
 
-  QtObject {
-    id: holidayLoader
-    function ensureLoaded() {
-      if (calendarPopup.holidaysEnabled && !calendarPopup.fetchFailed) {
-        holidaysFile.reload()
-      }
-    }
-  }
-
-  // re-fetch whenever the visible year changes and cache isn't there yet
-  onCachePathChanged: {
-    calendarPopup.fetchFailed = false
-    if (shown && holidaysEnabled) holidaysFile.reload()
-  }
-
-  RowLayout {
-    id: calHeader
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.leftMargin: 16 * box.dpi
-    anchors.rightMargin: 16 * box.dpi
-    anchors.topMargin: 8 * box.dpi
-    height: 25 * box.dpi
-
+  Item {
+    id: head
+    x: 8
+    y: 8
+    width: parent.width - 16
+    height: 28
+    Arrow { icon: String.fromCodePoint(0xea60); onClicked: root.go(-1) } // chevron-left
+    Arrow { anchors.right: parent.right; icon: String.fromCodePoint(0xea61); onClicked: root.go(1) }
     Text {
-      id: prevBtn
-      text: "\uf053"
-      color: prevArea.pressed ? Theme.fg : Theme.fg6
-      font { family: "Symbols Nerd Font"; pixelSize: 11 * box.dpi }
-      Layout.alignment: Qt.AlignVCenter
-      scale: prevArea.pressed ? 0.85 : 1.0
-      Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutQuad } }
-      Behavior on color { ColorAnimation { duration: 100 } }
-      MouseArea {
-        id: prevArea
-        anchors.fill: parent
-        anchors.margins: -8 * box.dpi
-        cursorShape: Qt.PointingHandCursor
-        onClicked: {
-          tooltipDay = -1
-          if (calendarPopup.viewMonth === 0) {
-            calendarPopup.viewMonth = 11
-            calendarPopup.viewYear -= 1
-          } else {
-            calendarPopup.viewMonth -= 1
-          }
-        }
-      }
-    }
-
-    Item { Layout.fillWidth: true }
-    Text {
-      text: calendarPopup.monthNames[calendarPopup.viewMonth] + " " + calendarPopup.viewYear
-      color: Theme.fg
-      font { family: Theme.fontFamily; pixelSize: 11 * box.dpi; weight: 600 }
-      Layout.alignment: Qt.AlignVCenter
-    }
-    Item { Layout.fillWidth: true }
-
-    Text {
-      id: nextBtn
-      text: "\uf054"
-      color: nextArea.pressed ? Theme.fg : Theme.fg6
-      font { family: "Symbols Nerd Font"; pixelSize: 11 * box.dpi }
-      Layout.alignment: Qt.AlignVCenter
-      scale: nextArea.pressed ? 0.85 : 1.0
-      Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutQuad } }
-      Behavior on color { ColorAnimation { duration: 100 } }
-      MouseArea {
-        id: nextArea
-        anchors.fill: parent
-        anchors.margins: -8 * box.dpi
-        cursorShape: Qt.PointingHandCursor
-        onClicked: {
-          tooltipDay = -1
-          if (calendarPopup.viewMonth === 11) {
-            calendarPopup.viewMonth = 0
-            calendarPopup.viewYear += 1
-          } else {
-            calendarPopup.viewMonth += 1
-          }
-        }
-      }
+      anchors.centerIn: parent
+      width: parent.width - 60
+      horizontalAlignment: Text.AlignHCenter
+      elide: Text.ElideRight
+      text: root.hoveredHoliday || root.months[root.viewMonth] + " " + root.viewYear
+      color: root.atToday || root.hoveredHoliday ? Theme.fg : Theme.accent
+      font { family: Theme.fontFamily; pixelSize: 12; weight: 700 }
+      MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.resetView() }
     }
   }
 
   Grid {
-    id: dayHeaders
+    id: days
+    // six weeks always, so the month never changes the size of its days
+    readonly property int first: new Date(root.viewYear, root.viewMonth, 1).getDay()
+    readonly property int count: new Date(root.viewYear, root.viewMonth + 1, 0).getDate()
+    readonly property real cellW: width / 7
+    readonly property real cellH: (parent.height - y - 8) / 7
+    x: 10
+    y: 40
+    width: parent.width - 20
     columns: 7
-    anchors.top: calHeader.bottom
-    anchors.topMargin: 6 * box.dpi
-    anchors.horizontalCenter: parent.horizontalCenter
-    columnSpacing: 4 * box.dpi
+
     Repeater {
-      model: calendarPopup.dayNames
+      model: ["D", "L", "M", "M", "J", "V", "S"]
       Text {
-        width: 25 * box.dpi; text: modelData; color: Theme.fg5
-        font { family: Theme.fontFamily; pixelSize: 8 * box.dpi; weight: 600 }
+        required property string modelData
+        width: days.cellW
+        height: days.cellH
         horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        text: modelData
+        color: Theme.fg5
+        font { family: Theme.fontFamily; pixelSize: 9; weight: 700 }
       }
     }
-  }
-
-  Grid {
-    id: daysGrid
-    columns: 7
-    anchors.top: dayHeaders.bottom
-    anchors.topMargin: 4 * box.dpi
-    anchors.horizontalCenter: parent.horizontalCenter
-    columnSpacing: 4 * box.dpi; rowSpacing: 2 * box.dpi
     Repeater {
-      model: calendarPopup.firstDayOfMonth(calendarPopup.viewYear, calendarPopup.viewMonth)
-      Item { width: 26 * box.dpi; height: 22 * box.dpi }
-    }
-    Repeater {
-      model: calendarPopup.daysInMonth(calendarPopup.viewYear, calendarPopup.viewMonth)
-      delegate: Rectangle {
-        id: dayCell
-        width: 26 * box.dpi; height: 22 * box.dpi; radius: 6 * box.dpi
-        property bool isToday: {
-          var today = new Date()
-          return index + 1 === today.getDate()
-            && calendarPopup.viewMonth === today.getMonth()
-            && calendarPopup.viewYear === today.getFullYear()
+      model: 42
+      Item {
+        id: cell
+        required property int index
+        readonly property int day: index - days.first + 1
+        readonly property bool inMonth: day >= 1 && day <= days.count
+        readonly property bool today: inMonth && root.atToday && day === root.now.getDate()
+        readonly property string holiday: inMonth ? root.holidays[root.viewYear + "-" + (root.viewMonth + 1) + "-" + day] || "" : ""
+        width: days.cellW
+        height: days.cellH
+        Rectangle {
+          anchors.centerIn: parent
+          width: Math.min(parent.width, parent.height) - 1
+          height: width
+          radius: width / 2
+          visible: cell.today || cell.holiday !== ""
+          color: cell.today ? Theme.accent : Theme.bg5
         }
-        property string holidayKey: `${calendarPopup.viewYear}-${calendarPopup.viewMonth + 1}-${index + 1}`
-        property string holidayName: calendarPopup.holidays[holidayKey] || ""
-        property bool isHoliday: holidayName !== ""
-
-        color: isToday ? Theme.todayFg : Theme.transparent
-        border.color: (!isToday && isHoliday) ? Theme.fg7 : Theme.transparent
-        border.width: 1
-
         Text {
           anchors.centerIn: parent
-          text: index + 1
-          color: isToday ? Theme.bgD : (isHoliday ? Theme.todayFg : Theme.fg)
-          font { family: Theme.fontFamily; pixelSize: 9 * box.dpi; weight: (isToday || isHoliday) ? 700 : 300 }
+          // the days around the month, dimmed
+          text: new Date(root.viewYear, root.viewMonth, cell.day).getDate()
+          color: cell.today ? Theme.wsActiveFg : Theme.fg
+          opacity: cell.inMonth ? 1 : 0.25
+          font { family: Theme.fontFamily; pixelSize: 10; weight: cell.today || cell.holiday ? 700 : 400 }
         }
-
-        MouseArea {
-          anchors.fill: parent
-          enabled: dayCell.isHoliday
-          cursorShape: dayCell.isHoliday ? Qt.PointingHandCursor : Qt.ArrowCursor
-          onClicked: calendarPopup.tooltipDay = (calendarPopup.tooltipDay === index) ? -1 : index
+        HoverHandler {
+          enabled: cell.holiday !== ""
+          onHoveredChanged: root.hoveredHoliday = hovered ? cell.holiday : ""
         }
       }
-    }
-  }
-
-  // event name popup
-  Rectangle {
-    id: holidayTip
-    visible: opacity > 0
-    opacity: calendarPopup.tooltipDay !== -1 ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 120 } }
-    color: Theme.calendarBg
-    radius: 8 * box.dpi
-    width: tipText.implicitWidth + 18 * box.dpi
-    height: tipText.implicitHeight + 12 * box.dpi
-    anchors.top: daysGrid.bottom
-    anchors.topMargin: 17 * box.dpi
-    anchors.horizontalCenter: parent.horizontalCenter
-
-    Text {
-      id: tipText
-      anchors.centerIn: parent
-      color: Theme.fg
-      font { family: Theme.fontFamily; pixelSize: 9 * box.dpi; weight: 500 }
-      text: calendarPopup.tooltipDay !== -1
-        ? (calendarPopup.holidays[`${calendarPopup.viewYear}-${calendarPopup.viewMonth + 1}-${calendarPopup.tooltipDay + 1}`] || "")
-        : ""
     }
   }
 }

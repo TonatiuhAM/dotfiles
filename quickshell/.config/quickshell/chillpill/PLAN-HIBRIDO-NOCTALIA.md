@@ -245,7 +245,13 @@ tabla con el usuario antes de aplicarla**; es la propuesta por defecto.
 - **Wi-Fi y Bluetooth, de ChillPill:** `SUPER+ALT+W` y `SUPER+ALT+B` abren `WifiPanel` y
   `BluetoothPanel` (los de Noctalia ya no tienen atajo). En español, con olvidar red (dos clics
   derechos). ChillPill pide ser el agente de emparejamiento predeterminado de BlueZ y abre el panel
-  cuando otro dispositivo quiere emparejarse. Falta: redes ocultas.
+  cuando otro dispositivo quiere emparejarse.
+- **Sonido, hecho:** clic en el volumen de la barra, botón Salida del menú o `SUPER+ALT+V`.
+  `AudioOutputPanel.qml`: salida, micrófono y volumen por app (`AudioStreams.qml`, `LevelSlider.qml`).
+- **Calendario y clima, hechos:** columna derecha de `SUPER+N` (`CalendarBox.qml` cuadrado,
+  `WeatherBox.qml` debajo). Ya no hay ventanas sueltas.
+- **Decidido por el usuario:** el menú de apagado se queda como está, con números del 1 al 5 como en Noctalia (actúan sin confirmar); sin redes Wi-Fi ocultas; los
+  ajustes (punto 9 de §6), para después.
 - **Avisos en pantalla (punto 4 de §6), hecho:** `Notices.qml` (Bluetooth, nivel y silencio del
   micrófono, luz cálida, energía, no molestar) en la gota de `OsdDrop.qml`; pantalla compartida
   junto al micrófono en `MicDrop.qml`. En Noctalia `osd.enabled = false`. Sin aviso de Bloq Mayús

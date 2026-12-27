@@ -95,8 +95,9 @@ ShellRoot {
 
   IpcHandler {
     target: "audioOutputState"
-    function toggle(): void { box.toggleAudioOutputPanel() }
-    function hide(): void { box.audioOutputPanelOpen = false }
+    function toggle(): void { box.togglePanel("audio") }
+    function show(): void { box.openFromBar("audio") }
+    function hide(): void { if (box.audioOutputPanelOpen) box.closeSubPanel() }
   }
 
   function capitalize(str) {
@@ -139,8 +140,7 @@ ShellRoot {
     id: panelWindow
     WlrLayershell.layer: WlrLayershell.Top
     WlrLayershell.keyboardFocus: (box.wifiPanelOpen || box.bluetoothPanelOpen || box.audioOutputPanelOpen || box.cliphistOpen || box.spotlight || box.wallpaperSwitcherOpen || box.themePicker || box.powerMenu || box.notificationsOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None)
-    implicitHeight: Math.max(885 * scale, calendarLoader.item && calendarLoader.item.visible
-            ? calendarLoader.y + calendarLoader.item.height : 0)
+    implicitHeight: 885 * scale
     onScreenChanged: console.log("dpi:", screen.devicePixelRatio)
     property real scale: screen ? screen.devicePixelRatio : 1.0
 
@@ -189,20 +189,6 @@ ShellRoot {
         x: 0; y: 0
         width: (Config.pillOnHover && !box.revealed) ? Math.ceil(panelWindow.width) : 0
         height: (Config.pillOnHover && !box.revealed) ? Math.ceil(hoverRevealAreaItem.height) : 0
-      }
-      Region {
-        intersection: Intersection.Combine
-        x: calendarLoader.item ? Math.floor(calendarLoader.x + calendarLoader.item.x) : 0
-        y: calendarLoader.item ? Math.floor(calendarLoader.y + calendarLoader.item.y) : 0
-        width: calendarLoader.item && calendarLoader.item.shown ? Math.ceil(calendarLoader.item.width) : 0
-        height: calendarLoader.item && calendarLoader.item.shown ? Math.ceil(calendarLoader.item.height) : 0
-      }
-      Region {
-          intersection: Intersection.Combine
-          x: weatherPopupLoader.item ? Math.floor(weatherPopupLoader.item.x) : 0
-          y: weatherPopupLoader.item ? Math.floor(weatherPopupLoader.item.y) : 0
-          width: weatherPopupLoader.item && weatherPopupLoader.item.shown ? Math.ceil(weatherPopupLoader.item.width) : 0
-          height: weatherPopupLoader.item && weatherPopupLoader.item.shown ? Math.ceil(weatherPopupLoader.item.height) : 0
       }
     }
 
@@ -306,8 +292,6 @@ ShellRoot {
       property real tooltipY: 0
 
       property bool spotlight: false
-      // the calendar is only built while it is (or is fading out) visible
-      property bool calendarShown: false
       // spotlight is heavy (app cache), so it is only built the first time it is
       // opened and dropped a while after it closes again
       readonly property int spotlightUnloadDelay: 60000
@@ -401,7 +385,7 @@ ShellRoot {
       }
       // keyboard shortcuts: same panel as the bar icon, and pressing again closes it
       function togglePanel(name) {
-        if (controlCenter && (name === "wifi" ? wifiPanelOpen : bluetoothPanelOpen)) controlCenter = false
+        if (controlCenter && (name === "wifi" ? wifiPanelOpen : name === "audio" ? audioOutputPanelOpen : bluetoothPanelOpen)) controlCenter = false
         else openFromBar(name)
       }
 
@@ -413,21 +397,6 @@ ShellRoot {
       function closeSubPanel() {
         if (panelFromBar) controlCenter = false
         else wifiPanelOpen = bluetoothPanelOpen = audioOutputPanelOpen = false
-      }
-
-      // opens the panel from outside the control center (IPC, or the optional pill module)
-      function toggleAudioOutputPanel() {
-        const open = !audioOutputPanelOpen
-        cliphistOpen = false
-        spotlight = false
-        wallpaperSwitcherOpen = false
-        powerMenu = false
-        themePicker = false
-        wifiPanelOpen = false
-        bluetoothPanelOpen = false
-        tooltipVisible = false
-        audioOutputPanelOpen = open
-        controlCenter = open
       }
 
       property bool cliphistOpen: false
@@ -560,14 +529,14 @@ ShellRoot {
       readonly property real dpi: Config.dpiScale
 
       // cc width, and the wider box the wifi/bluetooth panel takes over
-      readonly property real ccBaseWidth: 390
+      readonly property real ccBaseWidth: 634
       readonly property real wifiPanelBoxWidth: 340
       readonly property real wifiPanelHeight: 350
       readonly property real bluetoothPanelBoxWidth: 340
       readonly property real bluetoothPanelHeight: 350
-      readonly property real audioOutputPanelBoxWidth: 340
-      // fits its rows (42 + 6 spacing), plus header, volume and margins; scrolls past 5 outputs
-      readonly property real audioOutputPanelHeight: 94 + 48 * Math.max(1, Math.min(5, AudioOutputs.sinks.length))
+      readonly property real audioOutputPanelBoxWidth: 370
+      // fits what it has, up to a limit; then it scrolls
+      readonly property real audioOutputPanelHeight: (audioOutputPanelLoader.item ? audioOutputPanelLoader.item.wantedHeight : 300) + 25
 
       // size of the open panel, 0 when there is none (then the pill is the bar)
       readonly property real openWidth: notificationsOpen ? 420
@@ -635,7 +604,7 @@ ShellRoot {
       transform: [
         Scale {
           id: osdDip
-          readonly property real pull: osdDrop.calendar ? 0 : osdDrop.pull + notifDrops.pull
+          readonly property real pull: osdDrop.pull + notifDrops.pull
           origin.x: box.width / 2
           xScale: 1 - pull * 1.5 / Math.max(1, box.width)
           yScale: 1 + pull / Math.max(1, box.height)
@@ -657,25 +626,6 @@ ShellRoot {
       }
 
       readonly property color surface: bg // the same for the bar and every panel
-
-      onCalendarShownChanged: if (calendarLoader.item) calendarLoader.item.shown = box.calendarShown
-
-      // the calendar and the forecast hang from the general menu, and leave with it
-      readonly property bool menuShown: controlCenter && !wifiPanelOpen && !bluetoothPanelOpen && !audioOutputPanelOpen
-      onMenuShownChanged: if (!menuShown) {
-        calendarShown = false
-        if (weatherPopupLoader.item) weatherPopupLoader.item.shown = false
-      }
-      function toggleCalendar() {
-        calendarShown = !calendarShown
-        if (calendarShown && calendarLoader.item) calendarLoader.item.resetView()
-        if (weatherPopupLoader.item) weatherPopupLoader.item.shown = false
-      }
-      function toggleWeather() {
-        if (!weatherPopupLoader.active) weatherPopupLoader.active = true
-        else weatherPopupLoader.item.shown = !weatherPopupLoader.item.shown
-        calendarShown = false
-      }
 
       MouseArea {
         anchors.fill: parent
@@ -1072,6 +1022,7 @@ ShellRoot {
           Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
 
           Loader {
+            id: audioOutputPanelLoader
             anchors.fill: parent
             active: box.audioOutputPanelLoaded
             asynchronous: true
@@ -1135,7 +1086,7 @@ ShellRoot {
       x: box.x + box.width / 2 - width / 2
       width: parent.width
       height: parent.height
-      z: 1 // over the calendar, which is declared later
+      z: 1
       shown: box.activeOsd !== "" && !box.controlCenter
              && !fullscreenActive && !notifFullscreenMode
       unit: box.dpi
@@ -1146,7 +1097,7 @@ ShellRoot {
       // what the pill shows (not the launcher, a panel...)
       findIcon: () => {
         const module = moduleOf(box.activeOsd || box.lastOsd)
-        return module && !box.calendarShown && row.opacity > 0.9 ? module.iconItem : null
+        return module && row.opacity > 0.9 ? module.iconItem : null
       }
       // the bar module that lends its icon
       function moduleOf(osd) {
@@ -1162,14 +1113,12 @@ ShellRoot {
         : box.volumeModule && box.volumeModule.muted ? box.volumeModule.mutedColor : Theme.fg
       iconOffset: wifiIcon ? wifiOsd.iconOffset : volumeOsd.iconOffset
 
-      // the calendar hangs from the pill too: drip from it when it's open
-      readonly property Item calendar: box.calendarShown ? calendarLoader.item : null
-      leftPull: calendar ? 0 : micDrop.pull
-      rightPull: calendar ? 0 : mediaDrop.pull
-      sourceWidth: calendar ? calendar.width : box.width * box.dpi
-      sourceHeight: calendar ? calendar.height : (box.panelOpen ? box.dropHeight : box.height) * box.dpi
-      sourceRadius: calendar ? calendar.radius : box.radius * box.dpi
-      sourceBottom: calendar ? calendarLoader.y + calendar.height : box.y + box.height * box.dpi
+      leftPull: micDrop.pull
+      rightPull: mediaDrop.pull
+      sourceWidth: box.width * box.dpi
+      sourceHeight: (box.panelOpen ? box.dropHeight : box.height) * box.dpi
+      sourceRadius: box.radius * box.dpi
+      sourceBottom: box.y + box.height * box.dpi
 
       // volume
       OsdBar {
@@ -1351,35 +1300,6 @@ ShellRoot {
       sourceHeight: osdDrop.sourceHeight
       sourceRadius: osdDrop.sourceRadius
       push: osdDrop.shown ? osdDrop.restHeight + osdDrop.restGap - 2 : 0
-    }
-
-    // built on the first open, then freed once it has faded out
-    Loader {
-      id: calendarLoader
-      x: (parent.width - 225 * box.dpi) / 2      // centering lives here now
-      y: box.y + box.height * box.dpi + 5 * box.dpi  // stays live while the pill animates
-      active: box.calendarShown || (item && item.opacity > 0)
-      asynchronous: true
-
-      sourceComponent: CalendarBox {}
-      onLoaded: item.shown = box.calendarShown
-    }
-
-    Loader {
-        id: weatherPopupLoader
-        active: false
-        asynchronous: false
-
-        sourceComponent: WeatherPopup {
-            onShownChanged: if (!shown) closeTimer.start()
-        }
-
-        onLoaded: item.shown = true
-        Timer {
-            id: closeTimer
-            interval: 250
-            onTriggered: weatherPopupLoader.active = false
-        }
     }
 
     Connections {
