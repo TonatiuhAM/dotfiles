@@ -15,7 +15,8 @@ Item {
   signal refreshed(int eid)  // its app changed it, or it arrived again
 
   property int _idCounter: 0
-  property bool dndEnabled: false
+  readonly property alias history: store
+  property alias dndEnabled: store.dnd
   // while Noctalia owns the notifications, the button silences them there
   onDndEnabledChanged: {
     if (!Config.notificationServer)
@@ -94,6 +95,7 @@ Item {
       if (entry.notif !== notif) return
       fill(entry, notif)
       notificationsChanged()
+      record(entry)
       refreshed(entry._id)
     }
     notif.summaryChanged.connect(update)
@@ -108,6 +110,8 @@ Item {
 
   function makeEntry(notif) {
     const entry = { count: 1, _id: _idCounter++ }
+    entry.hid = Date.now().toString(36) + "-" + entry._id // unique across restarts
+    entry.temporary = notif.transient // the app asks not to keep it
     fill(entry, notif)
     follow(entry, notif)
     return entry
@@ -142,7 +146,8 @@ Item {
 
           syncReversed()
           notificationsChanged()
-          if (!dndEnabled) show(dup)
+          record(dup)
+          if (!silenced(dup)) show(dup)
           console.log("Duplicate notification incremented:", dup.summary)
           return
         }
@@ -155,7 +160,39 @@ Item {
     }
     syncReversed()
     notificationsChanged()
-    if (!dndEnabled) show(entry)
+    record(entry)
+    if (!silenced(entry)) show(entry)
+  }
+
+  function record(entry): void { if (!entry.temporary) store.record(entry) }
+
+  // critical ones (battery...) go through "do not disturb", not through a muted app
+  function silenced(entry): bool {
+    return (dndEnabled && !entry.critical) || store.muted.includes(store.keyOf(entry))
+  }
+
+  // deletes them from the history, and the ones still on screen
+  function forget(hids): void {
+    for (const entry of notifications.filter(e => hids.includes(e.hid))) dismiss(entry)
+    store.remove(hids)
+  }
+
+  // the app may still have it open; otherwise its window or web is all there is
+  function openFromHistory(item): void {
+    const entry = notifications.find(e => e.hid === item.id)
+    if (entry) activate(entry)
+    else opener.open(item)
+  }
+
+  // --- how they are shown, here and in the history ---
+  function iconSource(image, app): string {
+    return image ? image : !app ? "" : app.startsWith("/") ? "file://" + app
+      : /^(file|image):/.test(app) ? app : "image://icon/" + app
+  }
+
+  function bodyText(body, oneLine): string {
+    return (body || "").replace(/\[([^\]]+)\]\(["']?([^)"']+)["']?\)/g, '<a href="$2">$1</a>')
+      .replace(/\s*\n\s*/g, oneLine ? " " : "<br>")
   }
 
   function show(entry): void {
@@ -234,6 +271,7 @@ Item {
   }
 
   NotificationOpener { id: opener }
+  NotificationHistory { id: store }
 
   function clearAll(): void {
     const all = notifications

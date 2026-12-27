@@ -27,15 +27,10 @@ Item {
   function read(key, fallback) { rev; return entry && entry[key] !== undefined ? entry[key] : fallback }
 
   readonly property string summary: read("summary", "")
-  readonly property string body: read("body", "").replace(
-    /\[([^\]]+)\]\(["']?([^)"']+)["']?\)/g, '<a href="$2">$1</a>')
+  readonly property string body: read("body", "")
   readonly property real progress: read("progress", -1)
   readonly property bool critical: read("critical", false)
-  readonly property string icon: {
-    const image = read("image", ""), app = read("appIcon", "")
-    return image !== "" ? image : app === "" ? "" : app.startsWith("/") ? "file://" + app
-      : /^(file|image):/.test(app) ? app : "image://icon/" + app
-  }
+  readonly property string icon: module.iconSource(read("image", ""), read("appIcon", ""))
   readonly property var buttons: {
     rev
     const n = entry ? entry.notif : null
@@ -251,6 +246,10 @@ Item {
         sourceSize: Qt.size(32 * root.unit, 32 * root.unit)
         mipmap: true
         visible: status === Image.Ready
+        // a contact's photo is gone with the notification: the history needs its own copy.
+        // Once it's on screen, or there is nothing to copy
+        readonly property bool copyable: root.settled && visible && !root.module.history.lasting(root.read("image", "")) && root.read("image", "") !== ""
+        onCopyableChanged: if (copyable && !root.entry.temporary) root.module.history.keepImage(root.entry.hid, pictureImage)
       }
       Text {
         anchors.centerIn: parent
@@ -284,7 +283,7 @@ Item {
       Text {
         width: parent.width
         visible: root.body !== ""
-        text: root.open ? root.body.replace(/\n/g, "<br>") : root.body.replace(/\s*\n\s*/g, " ")
+        text: root.module.bodyText(root.body, !root.open)
         textFormat: Text.StyledText
         linkColor: Theme.accent
         color: Theme.notificationFg
@@ -349,7 +348,7 @@ Item {
     Text {
       id: bodyMeasure
       visible: false
-      text: root.body.replace(/\s*\n\s*/g, " ")
+      text: root.module.bodyText(root.body, true)
       textFormat: Text.StyledText
       font { family: Theme.fontFamily; pixelSize: 11 }
     }
