@@ -86,11 +86,11 @@ RowLayout {
 
   property string icon: {
       const r = ready, m = muted, h = isHeadphone, v = intendedVol   // force-read all deps
-      if (!r || m) return h ? "\uf025" : String.fromCodePoint(0xf0581)
-      if (h) return "\uee58"
-      if (v === 0) return String.fromCodePoint(0xf0581)
-      if (v < 40) return String.fromCodePoint(0xf0580)
-      return String.fromCodePoint(0xf057e)
+      // drawn with Theme.iconFontFamily
+      if (h) return String.fromCodePoint(!r || m ? 0xed1d : 0xeabd) // headphones-off, headphones
+      if (!r || m || v === 0) return String.fromCodePoint(0xeb50) // volume-3 (crossed)
+      if (v < 40) return String.fromCodePoint(0xeb4f) // volume-2 (one wave)
+      return String.fromCodePoint(0xeb51) // volume
   }
 
   function toggleMute() {
@@ -111,8 +111,8 @@ RowLayout {
       return root.fg
     }
 
-    font.family: Theme.nerdFontFamily
-    font.pixelSize: 13 * Config.pillScale
+    font.family: Theme.iconFontFamily
+    font.pixelSize: 14 * Config.pillScale
   }
 
   MouseArea {

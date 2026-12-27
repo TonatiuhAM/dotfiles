@@ -40,7 +40,7 @@ Text {
     return dayNames[d.getDay()] + " " + d.getDate() + " " + monthNames[d.getMonth()]
   }
 
-  text: Qt.formatDateTime(clock.date, Config.clockFormat) + (showDate ? "  " + shortDate(clock.date) : "")
+  text: Qt.formatDateTime(clock.date, Config.clockFormat) + (showDate && Config.clockShowDate ? "  " + shortDate(clock.date) : "")
   color: Theme.fg
 
   font {

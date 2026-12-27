@@ -33,8 +33,8 @@ Column {
       id: volIconText
       text: volIcon
       color: volMuted ? Theme.mutedFgSlider : Theme.fg
-      font.family: Theme.nerdFontFamily
-      font.pixelSize: 13
+      font.family: Theme.iconFontFamily
+      font.pixelSize: 15
       Layout.preferredWidth: 16
       horizontalAlignment: Text.AlignHCenter
       Behavior on color { ColorAnimation { duration: 100 } }

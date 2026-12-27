@@ -1,6 +1,7 @@
 {
   "displayPicture": "~/.pfp.png",
   "clockFormat": "h:mm AP",
+  "clockShowDate": false,
   "pillTopMargin": 12,
   "pillBottomMargin": 33,
   "theme": "catppuccin-mocha",

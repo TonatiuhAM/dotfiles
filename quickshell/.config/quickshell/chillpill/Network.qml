@@ -22,44 +22,28 @@ RowLayout {
 
   readonly property real signal: active ? active.signalStrength * 100 : 0
 
+  // drawn with Theme.iconFontFamily
   readonly property string icon: {
-    if (root.usbTether) return String.fromCodePoint(0xf287) // nf-fa-usb
-    if (root.tethered) return String.fromCodePoint(0xf0200) // nf-md-ethernet
-    if (!Networking.wifiEnabled) return String.fromCodePoint(0xf092d)
-    if (!active) return String.fromCodePoint(0xf092d)
-    let s = signal / 100
-    let tier = s >= 0.75 ? 4
-             : s >= 0.50 ? 3
-             : s >= 0.25 ? 2
-             : 1
-    return String.fromCodePoint(0xf091f + (tier - 1) * 3)
+    if (root.usbTether) return String.fromCodePoint(0xf00c) // usb
+    if (root.tethered) return String.fromCodePoint(0xeccc) // ethernet
+    if (!Networking.wifiEnabled) return String.fromCodePoint(0xecfa) // wifi-off
+    if (!active) return String.fromCodePoint(0xebfe) // wifi-question
+    const s = signal / 100
+    return String.fromCodePoint(s >= 0.75 ? 0xeb52 : s >= 0.50 ? 0xeba5 : s >= 0.25 ? 0xeba4 : 0xeba3) // wifi, wifi-2..0
   }
 
   function toggleWifi() {
     Networking.wifiEnabled = !Networking.wifiEnabled
   }
 
+  // only the icon: the name and signal are in the tooltip
   Text {
     text: root.icon
-    color: root.tethered ? root.iconFg : (Networking.wifiEnabled ? iconFg : disconIconFg)
+    color: root.tethered || root.wifiEnabled ? root.iconFg : root.disconIconFg
 
     font {
-      family: Theme.nerdFontFamily
-      pixelSize: 10 * Config.pillScale
+      family: Theme.iconFontFamily
+      pixelSize: 14 * Config.pillScale
     }
-  }
-
-  Text {
-      text: {
-          if (root.usbTether) return "USB"
-          if (root.tethered) return "Eth"
-          if (!Networking.wifiEnabled) return "off"
-          if (!root.active) return "N/A"
-          return root.active.name
-      }
-      color: Theme.fg
-      font { family: Theme.fontFamily; pixelSize: 10 * Config.pillScale; weight: 500 }
-      elide: Text.ElideRight
-      Layout.maximumWidth: 90 * Config.pillScale
   }
 }

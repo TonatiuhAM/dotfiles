@@ -181,6 +181,9 @@ Singleton {
 
     property string fontFamily: Config.textFontFamily
     property string nerdFontFamily: Config.nerdFontFamily
+    // Tabler icons, the set Noctalia uses (MIT, see share/fonts). Codepoints: tabler.io/icons
+    readonly property string iconFontFamily: iconFont.name
+    FontLoader { id: iconFont; source: Quickshell.shellDir + "/share/fonts/noctalia-tabler.ttf" }
 
     // base literals (alpha overlays, never themed)
     property string white: "#ffffff"

@@ -1170,6 +1170,7 @@ ShellRoot {
       OsdBar {
           id: volumeOsd
           drawIcon: false // the drop brings it
+          iconFont: Theme.iconFontFamily
           active: box.lastOsd === "volume"
           icon: box.volumeModule ? box.volumeModule.icon : ""
           iconColor: box.volumeModule && box.volumeModule.muted ? box.volumeModule.mutedColor : Theme.fg
@@ -1483,7 +1484,7 @@ ShellRoot {
       Text {
         text: fsVolume.volModule ? fsVolume.volModule.icon : ""
         color: fsVolume.volModule && fsVolume.volModule.muted ? fsVolume.volModule.mutedColor : Theme.fg
-        font { family: Theme.nerdFontFamily; pixelSize: 16 * box.dpi }
+        font { family: Theme.iconFontFamily; pixelSize: 16 * box.dpi }
       }
 
       // same bar geometry and fill speed as the pill OSD

@@ -15,6 +15,7 @@ Singleton {
       id: adapter
       property string displayPicture: Quickshell.env("HOME") + "/.pfp.png"
       property string clockFormat: "hh:mm"
+      property bool clockShowDate: true // short date next to the time
       property string theme: ""
       property int pillTopMargin: 9
       property int pillBottomMargin: 26
@@ -78,6 +79,7 @@ Singleton {
 
   readonly property alias displayPicture: adapter.displayPicture
   readonly property alias clockFormat: adapter.clockFormat
+  readonly property alias clockShowDate: adapter.clockShowDate
   readonly property alias theme: adapter.theme
   readonly property alias pillTopMargin: adapter.pillTopMargin
   readonly property alias pillBottomMargin: adapter.pillBottomMargin

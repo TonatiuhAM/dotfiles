@@ -8,6 +8,7 @@ Item {
     property string iconColor: ""
     property bool active: false
     property string icon: ""
+    property string iconFont: Theme.nerdFontFamily
     property real percent: 0 // 0.0 - 1.0
     property string valueText: "" // e.g. "muted" or "72%" or "charging"
     property color fg: Theme.fg
@@ -40,7 +41,7 @@ Item {
             id: valIcon
             text: root.icon
             color: !root.drawIcon ? "transparent" : root.iconColor !== "" ? root.iconColor : root.fg
-            font { family: Theme.nerdFontFamily; pixelSize: 15 }
+            font { family: root.iconFont; pixelSize: 15 }
             opacity: 1.0
             onTextChanged: iconPulse.restart()
             SequentialAnimation {

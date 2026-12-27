@@ -42,6 +42,7 @@ Item {
   // none in sight; it's a function because it has to be read right when the OSD starts
   property var findIcon: () => null
   property string iconText: ""
+  property string iconFont: Theme.iconFontFamily
   property color iconColor: Theme.fg
   property bool iconShown: false // whether the current OSD uses this icon
   property real iconOffset: 0    // resting place, from the center of the content
@@ -208,7 +209,7 @@ Item {
     opacity: root.carrying ? 1 : contentHolder.opacity
     text: root.iconText
     color: root.iconColor
-    font { family: Theme.nerdFontFamily; pixelSize: root.iconSize * root.unit }
+    font { family: root.iconFont; pixelSize: root.iconSize * root.unit }
     x: root.dropX + root.iconOffset * contentHolder.scale * landed - width / 2
     y: root.dropY + root.dropH / 2 + root.originY * inSlot - height / 2
     scale: root.originScale + (1 - root.originScale) * (1 - inSlot)
