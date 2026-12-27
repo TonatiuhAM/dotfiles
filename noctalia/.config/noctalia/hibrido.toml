@@ -6,7 +6,7 @@
 [bar.default]
 enabled = false
 
-# Volumen, brillo y canción los muestra ChillPill (OsdDrop.qml, MediaPopup.qml).
+# Volumen, brillo, Wi-Fi y canción los muestra ChillPill (OsdDrop.qml, MediaDrop.qml).
 # Lo demás sigue aquí hasta migrarlo
 [osd]
 enabled = true
@@ -15,6 +15,7 @@ enabled = true
 volume = false
 volume_output = false
 brightness = false
+wifi = false
 media = false
 # Handy pega el texto con un teclado virtual (wtype) y Noctalia lo toma como un cambio
 # de distribución. Solo uso una, así que el aviso no hace falta
