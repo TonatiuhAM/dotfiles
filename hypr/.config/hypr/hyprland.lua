@@ -10,6 +10,13 @@ require("modules/gestures")
 
 local colors = require('themes.catppuccin-mocha')
 
+-- Colores de Noctalia (plantilla "hyprland" genera ./noctalia.lua con la paleta actual).
+-- Si aún no existe (o Noctalia no está), se usa el teal de Catppuccin.
+-- Nota: mantener 'require("noctalia")' en este archivo evita que la plantilla
+-- agregue su propio apply_theme() al final (ese también pinta el borde inactivo).
+local ok_noctalia, noctalia = pcall(require, "noctalia")
+local active_border = (ok_noctalia and noctalia.colors.primary) or colors.teal
+
 -- CONFIGURACIÓN PRINCIPAL
 hl.config({
 	general = {
@@ -17,7 +24,7 @@ hl.config({
 		gaps_out = { top = 18, right = 28, bottom = 20, left = 28 },
 		border_size = 2,
 		col = {
-			active_border = colors.teal,
+			active_border = active_border,
 			inactive_border = "rgba(00000000)",
 		},
 		resize_on_border = false,
@@ -40,8 +47,8 @@ hl.config({
 	},
 
 	decoration = {
-		rounding = 20,
-		rounding_power = 2.5,
+		rounding = 10, -- antes 20 (muy exagerado)
+		rounding_power = 4, -- 2 = curva circular; >2 = más "squircle" (lados rectos, esquina suave)
 		active_opacity = 1.0,
 		inactive_opacity = 1,
 		shadow = {
@@ -55,7 +62,7 @@ hl.config({
 		blur = {
 			enabled = true,
 			size = 1,
-			passes = 4,
+			passes = 2, -- antes 4 (lag en terminal transparente)
 		},
 	},
 
@@ -87,7 +94,7 @@ hl.config({
 	},
 
 	cursor = {
-		no_hardware_cursors = true,
+		no_hardware_cursors = false, -- cursor por hardware: menos repintado, permite direct scanout
 		enable_hyprcursor = false,
 	},
 })

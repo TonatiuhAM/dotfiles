@@ -58,6 +58,14 @@ hl.window_rule({
 
 
 hl.window_rule({
+	name = "Luciole File Manager", -- también su selector de archivos (dev.noctalia.luciole-chooser)
+	match = { class = "^dev\\.noctalia\\.luciole(-chooser)?$" },
+	float = true,
+	size = { 1200, 800 },
+	center = true,
+})
+
+hl.window_rule({
 	name = "Dolphin File Manager",
 	match = { class = "org.kde.dolphin" },
 	float = true,
@@ -72,7 +80,7 @@ hl.window_rule({
 })
 
 hl.window_rule({
-	name = " Mochu a Workspace M",
-	match = { class = "mochy"},
+	name = " BitChord a Workspace M",
+	match = { title = "BitChord"},
 	workspace = "special:M",
 })

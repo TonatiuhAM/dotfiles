@@ -1,1 +1,4 @@
 .zcompdump*
+
+# Generado por Noctalia (plantilla "hyprland") en cada cambio de paleta
+hypr/.config/hypr/noctalia.lua
