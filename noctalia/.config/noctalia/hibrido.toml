@@ -1,0 +1,31 @@
+# Modo híbrido: ChillPill es la barra y Noctalia solo da los servicios
+# (notificaciones, control center, Wi-Fi/Bluetooth, wallpaper y colores).
+# Para volver a Noctalia completo: borra este archivo y revisa atajos y autostart en hypr/.
+# Ojo: lo que se cambie en Ajustes (~/.local/state/noctalia/settings.toml) tiene prioridad.
+
+[bar.default]
+enabled = false
+
+# Volumen, brillo y canción los muestra ChillPill (OsdDrop.qml, MediaPopup.qml).
+# Lo demás sigue aquí hasta migrarlo; "privacy" es el aviso de micrófono en uso (Handy)
+[osd]
+enabled = true
+
+[osd.kinds]
+volume = false
+volume_output = false
+brightness = false
+media = false
+
+# Bloquea hyprlock (hypridle.conf); dos lockers no pueden convivir
+[lockscreen]
+enabled = false
+lock_before_suspend = false
+
+# Sin barra no hay a qué pegar los paneles
+[shell.panel]
+control_center_placement = "floating"
+control_center_position = "top_center"
+wallpaper_placement = "floating"
+wallpaper_position = "top_center"
+session_placement = "floating"
