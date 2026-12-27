@@ -33,7 +33,6 @@ Item {
 
   Workspaces {
     id: workspaces
-    compact: root.open
     // the pill narrows faster than they travel: never past its edge
     x: Math.max(12, root.mix(root.width / 2 + root.workspacesFrom, 18))
     y: root.centerY - height / 2
@@ -43,7 +42,7 @@ Item {
   Clock {
     id: time
     // without the date only when many workspaces leave no room for it
-    showDate: !root.open || root.room - workspaces.implicitWidth > 180 * Config.pillScale
+    showDate: !root.open || root.room - workspaces.implicitWidth > 220 * Config.pillScale
     x: Math.min(root.width - width - 12, root.mix(root.width / 2 + root.clockFrom, root.width - width - 20))
     y: root.centerY - height / 2
     opacity: root.barClock ? 1 : root.melt

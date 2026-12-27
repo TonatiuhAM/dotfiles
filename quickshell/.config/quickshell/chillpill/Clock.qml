@@ -45,8 +45,9 @@ Text {
 
   font {
     family: Theme.fontFamily
-    weight: 500
-    pixelSize: 10 * Config.pillScale
+    weight: 600
+    // the tallest text that still fits without making the bar taller
+    pixelSize: 13 * Config.pillScale
     letterSpacing: -0.5
   }
 }

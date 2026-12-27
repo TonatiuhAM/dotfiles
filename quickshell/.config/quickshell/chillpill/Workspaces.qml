@@ -9,21 +9,18 @@ RowLayout {
   Layout.fillWidth: false
   spacing: 4 * Config.paddingScale
 
-  // compact: only the workspaces in use (or focused), filled up to 3 with the first free
-  // ones. The rest shrink away, and grow back when it is turned off
-  property bool compact: false
-  readonly property var compactIds: {
-    const focused = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 0
-    const ids = Hyprland.workspaces.values.map(w => w.id).filter(id => id > 0)
-    if (focused > 0 && !ids.includes(focused)) ids.push(focused)
-    for (let id = 1; ids.length < 3; id++)
-      if (!ids.includes(id)) ids.push(id)
-    return ids.sort((a, b) => a - b)
+  // only the workspaces with something in them, and the one being used (hyprland drops the
+  // empty ones when you leave them). The rest shrink away, and the bar with them
+  readonly property var shownIds: {
+    const ids = Hyprland.workspaces.values.map(w => w.id)
+    const focused = Hyprland.focusedWorkspace
+    return focused ? ids.concat([focused.id]) : ids
   }
 
   Repeater {
-    // Show workspaces dynamically, ignore maxWorkspaces if active workspaces are more than maxWorkspaces 
-    model: Math.max(Config.maxWorkspaces, Hyprland.workspaces.values.reduce((max, w) => Math.max(max, w.id), 0))
+    // the ones with a shortcut are always there, hidden: changing the model rebuilds them all,
+    // without animation
+    model: Math.max(10, Hyprland.workspaces.values.reduce((max, w) => Math.max(max, w.id), 0))
 
     delegate: Rectangle {
       id: wsButton
@@ -36,7 +33,7 @@ RowLayout {
       property string inactiveBg: Theme.wsInactiveBg
 
       // square pill showing only the workspace number
-      property real presence: !compact || compactIds.includes(wsId) ? 1 : 0
+      property real presence: shownIds.includes(wsId) ? 1 : 0
       Behavior on presence { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
       visible: presence > 0
       opacity: presence
@@ -52,10 +49,11 @@ RowLayout {
       Text {
         anchors.centerIn: parent
         text: wsButton.wsId
+        scale: wsButton.presence
         color: wsButton.isActive ? Theme.wsActiveFg : Theme.wsInactiveFg
         font {
           family: Theme.fontFamily
-          pixelSize: 10 * Config.pillScale
+          pixelSize: 12 * Config.pillScale
           weight: 700
         }
       }
@@ -121,7 +119,7 @@ RowLayout {
         color: specialButton.isActive ? Theme.wsActiveFg : Theme.wsInactiveFg
         font {
           family: specialButton.shortName === "M" ? Theme.nerdFontFamily : Theme.fontFamily
-          pixelSize: 10 * Config.pillScale
+          pixelSize: 12 * Config.pillScale
           weight: 700
         }
       }

@@ -8,6 +8,7 @@ Item {
 
   property bool shown: false
   signal closeRequested()
+  property var volumeModule: null // Volume.qml of the bar, null without it
 
   // Keys needs active focus
   focus: shown
@@ -58,7 +59,7 @@ Item {
         implicitWidth: 25
         implicitHeight: 25
         radius: 15
-        color: backArea.containsMouse ? Theme.bg3 : Theme.bgD
+        color: backArea.containsMouse ? Theme.bg4 : Theme.bg2
 
         Text {
           anchors.centerIn: parent
@@ -77,12 +78,70 @@ Item {
       }
 
       Text {
-        text: "Audio output"
+        text: "Sonido"
         color: Theme.fg
         font { family: Theme.fontFamily; pixelSize: 16 }
       }
 
       Item { Layout.fillWidth: true }
+    }
+
+    // volume: the icon mutes, the bar drags
+    RowLayout {
+      Layout.fillWidth: true
+      Layout.preferredHeight: 30
+      Layout.leftMargin: 8
+      Layout.rightMargin: 8
+      spacing: 12
+      visible: panel.volumeModule !== null
+      readonly property bool muted: panel.volumeModule ? panel.volumeModule.muted : false
+      readonly property real level: panel.volumeModule ? panel.volumeModule.intendedVol : 0
+      id: volumeRow
+
+      Text {
+        text: panel.volumeModule ? panel.volumeModule.icon : ""
+        color: volumeRow.muted ? Theme.mutedFg : Theme.fg
+        Layout.preferredWidth: 20
+        font { family: Theme.iconFontFamily; pixelSize: 18 }
+        MouseArea {
+          anchors { fill: parent; margins: -6 }
+          cursorShape: Qt.PointingHandCursor
+          onClicked: panel.volumeModule.toggleMute()
+        }
+      }
+
+      Rectangle {
+        id: track
+        Layout.fillWidth: true
+        Layout.preferredHeight: 10
+        radius: 5
+        color: Theme.bg4
+        Rectangle {
+          width: Math.max(parent.height, parent.width * Math.min(1, volumeRow.level / Config.maxVolume))
+          height: parent.height
+          radius: parent.radius
+          color: volumeRow.muted ? Theme.fg5 : Theme.accent
+          Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+          Behavior on color { ColorAnimation { duration: 150 } }
+        }
+        MouseArea {
+          anchors { fill: parent; topMargin: -10; bottomMargin: -10 }
+          cursorShape: Qt.PointingHandCursor
+          function set(x) {
+            panel.volumeModule.setVolume(Math.round(Math.max(0, Math.min(1, x / width)) * Config.maxVolume))
+          }
+          onPressed: (mouse) => set(mouse.x)
+          onPositionChanged: (mouse) => { if (pressed) set(mouse.x) }
+        }
+      }
+
+      Text {
+        text: volumeRow.level + "%"
+        color: volumeRow.muted ? Theme.fg5 : Theme.fg
+        horizontalAlignment: Text.AlignRight
+        Layout.preferredWidth: 36
+        font { family: Theme.fontFamily; pixelSize: 12; weight: 600 }
+      }
     }
 
     ListView {
@@ -97,7 +156,7 @@ Item {
       Text {
         anchors.centerIn: parent
         visible: list.count === 0
-        text: "no audio outputs found"
+        text: "No hay salidas de audio"
         color: Theme.fg4
         font { family: Theme.fontFamily; pixelSize: 11 }
       }

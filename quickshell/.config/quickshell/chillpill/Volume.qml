@@ -59,7 +59,7 @@ RowLayout {
   property string activePort: ""
   readonly property bool isHeadphone: activePort.indexOf("headphone") !== -1
                                      || activePort.indexOf("headset") !== -1
-  spacing: 4 * Config.paddingScale
+  spacing: 2 * Config.pillScale // the percentage belongs to the icon
   function checkPort() {
     if (!ready || !sink) return
     portCheck.command = ["bash", "-c",
@@ -115,13 +115,6 @@ RowLayout {
     font.pixelSize: 14 * Config.pillScale
   }
 
-  MouseArea {
-    id: audioMuted
-    cursorShape: Qt.PointingHandCursor
-    onClicked: sink.audio.muted = !sink.audio.muted
-    hoverEnabled: true
-  }
-
   // percentage
   Text {
     opacity: root.lent ? 0 : 1
@@ -134,7 +127,7 @@ RowLayout {
     color: fg
 
     font {
-      pixelSize: 10 * Config.pillScale
+      pixelSize: 12 * Config.pillScale
       family: Theme.fontFamily
       weight: 500
     }
