@@ -1,15 +1,18 @@
 import Quickshell
 import QtQuick
 import Quickshell.Io
+import Quickshell.Services.Notifications
 
 Item {
   id: root
 
-  // toast state
-  property var queue: []
-  property var current: null
-  readonly property bool active: current !== null
-  property int displayTime: Config.notificationDisplayTime
+  // toasts on screen, newest first: { eid, leaving }. NotificationDrops.qml draws them and
+  // calls gone() once the bar has absorbed one
+  readonly property ListModel toasts: ListModel {}
+  readonly property int maxToasts: 3
+  readonly property bool active: toasts.count > 0
+  property var current: null // the newest one, for the card over fullscreen windows
+  signal refreshed(int eid)  // its app changed it, or it arrived again
 
   property int _idCounter: 0
   property bool dndEnabled: false
@@ -28,27 +31,26 @@ Item {
   // thread segfaulted the shell when a Bluetooth output went away.
   Process {
     id: notifySound
-    command: ["pw-play", Quickshell.shellDir + "/share/notification.wav"]
+    // same sound and volume as Noctalia, from the system's theme (sound-theme-freedesktop)
+    command: ["pw-play", "--volume=0.5", "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga"]
   }
 
   // Apps that already play their own notification sound; ours would overlap with it.
-  // Web apps (Vivaldi/Chromium PWAs) report the browser as appName, but the body carries
+  // Web apps (Vivaldi/Chromium PWAs) report the browser as appName, but they bring
   // the site origin ("web.whatsapp.com"), and some builds expose the PWA's app id.
   readonly property var silentApps: [
     "whatsapp", "zapzap", "wasistlos", "whatsie",
     "hnpfjngllnobngcgfapefoaidbinmjnm" // WhatsApp Web PWA id in Vivaldi
   ]
 
-  function playsOwnSound(notif): bool {
-    const id = [notif.appName, notif.desktopEntry, notif.appIcon, notif.image]
+  function playsOwnSound(entry): bool {
+    const id = [entry.appName, entry.desktopEntry, entry.appIcon, entry.image, entry.origin]
       .join(" ").toLowerCase()
-    if (silentApps.some(app => id.includes(app))) return true
-    // Only the origin, so a message that merely mentions "WhatsApp" still plays a sound
-    return (notif.body || "").toLowerCase().includes("web.whatsapp.com")
+    return silentApps.some(app => id.includes(app))
   }
 
-  function trigger(notif): void {
-    if (notif && playsOwnSound(notif)) return
+  function trigger(entry): void {
+    if (playsOwnSound(entry)) return
     notifySound.running = true // no-op while a sound is already playing
   }
 
@@ -56,17 +58,58 @@ Item {
     notificationsReversed = notifications.slice().reverse()
   }
 
-  function makeEntry(notif) {
-    const entry = {}
-    for (let key in notif) {
-      entry[key] = notif[key]
-    }
+  // Web notifications start with a link to the site: it goes apart, or it would be the only
+  // line that fits. Remote images are dropped too
+  function splitBody(notif) {
+    let body = (notif.body || "").replace(/<img[^>]*>/gi, "")
+    let origin = ""
+    const link = body.match(/^\s*<a href="https?:\/\/([^"\/]+)[^"]*">[^<]*<\/a>\s*/i)
+    const line = /vivaldi|chrom|brave|edge|opera/i.test(notif.appName)
+      ? body.match(/^\s*([a-z0-9-]+(?:\.[a-z0-9-]+)+)\s*\n+/i) : null
+    const found = link || line
+    if (found) { origin = found[1]; body = body.slice(found[0].length) }
+    return { origin: origin, body: body.trim() }
+  }
+
+  function fill(entry, notif): void {
+    const parts = splitBody(notif)
     entry.notif = notif
+    entry.appName = notif.appName
+    entry.appIcon = notif.appIcon
+    entry.desktopEntry = notif.desktopEntry
+    entry.image = notif.image
     entry.baseSummary = notif.summary
-    entry.count = 1
+    entry.summary = notif.summary + (entry.count > 1 ? " (" + entry.count + ")" : "")
+    entry.body = parts.body
+    entry.origin = parts.origin
+    entry.critical = notif.urgency === NotificationUrgency.Critical
+    const value = notif.hints ? notif.hints["value"] : undefined
+    entry.progress = value === undefined ? -1 : Math.max(0, Math.min(1, value / 100))
     entry.receivedTime = new Date()
-    entry.tracked = true
-    entry._id = _idCounter++
+  }
+
+  // the app may update it (progress, more messages) or close it
+  function follow(entry, notif): void {
+    const update = () => {
+      if (entry.notif !== notif) return
+      fill(entry, notif)
+      notificationsChanged()
+      refreshed(entry._id)
+    }
+    notif.summaryChanged.connect(update)
+    notif.bodyChanged.connect(update)
+    notif.hintsChanged.connect(update)
+    notif.closed.connect(() => {
+      if (entry.notif !== notif) return
+      entry.notif = null
+      leave(entry._id)
+    })
+  }
+
+  function makeEntry(notif) {
+    const entry = { count: 1, _id: _idCounter++ }
+    fill(entry, notif)
+    follow(entry, notif)
     return entry
   }
 
@@ -75,7 +118,7 @@ Item {
       const e = notifications[i]
       if (e.appName === notif.appName &&
           e.baseSummary === notif.summary &&
-          e.body === notif.body) {
+          e.body === splitBody(notif).body) {
         return e
       }
     }
@@ -87,10 +130,11 @@ Item {
       if (avoidDuplicateNotifications) {
         const dup = findDuplicate(notif)
         if (dup) {
-          dup.notif = notif // keep the newest one so its actions are still alive
           dup.count += 1
-          dup.summary = dup.baseSummary + " (" + dup.count + ")"
-          dup.receivedTime = new Date()
+          const old = dup.notif
+          fill(dup, notif) // keep the newest one so its actions are still alive
+          follow(dup, notif)
+          if (old) old.dismiss()
 
           const idx = notifications.indexOf(dup)
           if (idx !== -1) notifications.splice(idx, 1)
@@ -98,11 +142,7 @@ Item {
 
           syncReversed()
           notificationsChanged()
-          if (!dndEnabled) {
-            queue.push(dup)
-            trigger(dup)
-            if (!current) advance()
-          }
+          if (!dndEnabled) show(dup)
           console.log("Duplicate notification incremented:", dup.summary)
           return
         }
@@ -111,21 +151,50 @@ Item {
     const entry = makeEntry(notif)
     notifications.push(entry)
     if (notifications.length > maxStored) {
-      const old = notifications.shift()
-      old.tracked = false
+      close(notifications.shift())
     }
     syncReversed()
     notificationsChanged()
-    if (dndEnabled) return
-    queue.push(entry)
-    trigger(entry)
-    if (!current) advance()
+    if (!dndEnabled) show(entry)
   }
 
-  function advance(): void {
-    if (queue.length === 0) { current = null; return }
-    current = queue.shift()
-    hideTimer.restart()
+  function show(entry): void {
+    trigger(entry)
+    current = entry
+    for (let i = 0; i < toasts.count; i++) {
+      if (toasts.get(i).eid === entry._id && !toasts.get(i).leaving) {
+        refreshed(entry._id)
+        return
+      }
+    }
+    toasts.insert(0, { eid: entry._id, leaving: false })
+    let staying = 0
+    for (let i = 0; i < toasts.count; i++)
+      if (!toasts.get(i).leaving && ++staying > maxToasts) toasts.setProperty(i, "leaving", true)
+  }
+
+  // takes the toast away, the notification stays in the list
+  function leave(eid): void {
+    for (let i = 0; i < toasts.count; i++)
+      if (toasts.get(i).eid === eid) toasts.setProperty(i, "leaving", true)
+  }
+
+  function gone(eid): void {
+    for (let i = toasts.count - 1; i >= 0; i--)
+      if (toasts.get(i).eid === eid && toasts.get(i).leaving) toasts.remove(i)
+    if (toasts.count === 0) current = null
+  }
+
+  // tells the app that we are done with it
+  function close(entry): void {
+    const n = entry.notif
+    entry.notif = null
+    if (n) n.dismiss()
+  }
+
+  function entryOf(eid) {
+    const idx = findEntry(eid)
+    return idx === -1 ? null : notifications[idx]
   }
 
   function findEntry(target) {
@@ -142,51 +211,35 @@ Item {
     if (idx === -1) return
     const entry = notifications[idx]
     notifications.splice(idx, 1)
-    entry.tracked = false
-    const qidx = queue.indexOf(entry)
-    if (qidx !== -1) queue.splice(qidx, 1)
+    leave(entry._id)
+    close(entry)
     syncReversed()
     notificationsChanged()
   }
 
-  // Click on a notification: run its "default" action (or the first one the app offered).
-  // Without actions, fall back to launching/focusing the sending app via its desktop entry.
+  // click: open the chat, tab or app it came from
   function activate(target): void {
     const idx = findEntry(target)
-    const entry = idx !== -1 ? notifications[idx] : target
-    if (!entry) return
-
-    const n = entry.notif // null if the app already closed the notification
-    let action = null
-    if (n && n.actions) {
-      for (let i = 0; i < n.actions.length; i++) {
-        const a = n.actions[i]
-        if (a.identifier === "default") { action = a; break }
-        if (!action) action = a
-      }
-    }
-
-    if (action) {
-      action.invoke()
-    } else {
-      const de = DesktopEntries.heuristicLookup(entry.desktopEntry || entry.appName || "")
-      if (de) de.execute()
-    }
-
-    if (current === entry) { hideTimer.stop(); advance() }
+    if (idx === -1) return
+    const entry = notifications[idx]
+    opener.open(entry)
     dismiss(entry)
   }
 
-  function clearAll(): void {
-    for (let i = 0; i < notifications.length; i++) notifications[i].tracked = false
-    notifications = []
-    notificationsReversed = []
-    notificationsChanged()
+  // one of its buttons ("Reply", "Mark as read"...)
+  function run(eid, action): void {
+    const entry = entryOf(eid)
+    action.invoke()
+    if (entry) dismiss(entry)
   }
 
-  Timer {
-    id: hideTimer
-    interval: root.displayTime
-    onTriggered: root.advance()
+  NotificationOpener { id: opener }
+
+  function clearAll(): void {
+    const all = notifications
+    notifications = []
+    for (const entry of all) { leave(entry._id); close(entry) }
+    notificationsReversed = []
+    notificationsChanged()
   }
 }

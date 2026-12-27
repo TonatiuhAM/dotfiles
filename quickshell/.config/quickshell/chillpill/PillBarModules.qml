@@ -8,7 +8,7 @@ Row {
   y: (box.barHeight - height) / 2
   spacing: 13 * Config.pillScale
   // comes back when the panel is almost absorbed
-  opacity: !box.panelOpen && !notificationModule.active && box.melt < 0.35 ? 1 : 0
+  opacity: !box.panelOpen && box.melt < 0.35 ? 1 : 0
   visible: opacity > 0
 
   Behavior on opacity { NumberAnimation { duration: 100 } }

@@ -113,7 +113,8 @@ ShellRoot {
   property int buttonHoverSpeed: 120
   property int buttonctlRadius: 6
 
-  property bool notifFullscreenMode: false
+  // over a fullscreen window the pill is hidden: they show in their own card (fsNotif)
+  readonly property bool notifFullscreenMode: fullscreenActive && notificationModule.active
   property bool fullscreenActive: ToplevelManager.activeToplevel && ToplevelManager.activeToplevel.fullscreen
 
   // osd ui
@@ -171,6 +172,13 @@ ShellRoot {
         x: Math.floor(mediaDrop.dropLeft); y: Math.floor(box.y)
         width: mediaDrop.out && box.visible ? Math.ceil(mediaDrop.dropW) : 0
         height: mediaDrop.out && box.visible ? Math.ceil(mediaDrop.dropH) : 0
+      }
+      // the notifications
+      Region {
+        intersection: Intersection.Combine
+        x: Math.floor(notifDrops.x + (notifDrops.width - notifDrops.pileWidth) / 2); y: Math.floor(notifDrops.pileTop)
+        width: notifDrops.visible ? Math.ceil(notifDrops.pileWidth) : 0
+        height: notifDrops.visible ? Math.ceil(notifDrops.pileHeight) : 0
       }
       // top band to catch the cursor while the pill is hidden in pillOnHover
       Region {
@@ -505,15 +513,6 @@ ShellRoot {
           reshape(heightAnim, implicitHeight)
       }
 
-      // a notification normally takes over the pill, but never while the launcher is
-      // open: the launcher stays usable and the toast shows in its own pill under it
-      readonly property bool notifTakesPill: notificationModule.active && !spotlight
-      readonly property bool notifUnderSpotlight: spotlight
-        && notificationModule.active
-        && !notifFullscreenMode
-        && activeOsd === "" // the OSD drop uses the same spot
-        && !fullscreenActive
-
       readonly property int notifBump: notificationModule.notifications.length > 0
         ? Math.min(ccPanel.notifBump, 130) : 0
 
@@ -531,8 +530,7 @@ ShellRoot {
       readonly property real audioOutputPanelHeight: 54 + 48 * Math.max(1, Math.min(5, AudioOutputs.sinks.length))
 
       // size of the open panel, 0 when there is none (then the pill is the bar)
-      readonly property real openWidth: notifTakesPill ? 0
-                     : powerMenu ? 350
+      readonly property real openWidth: powerMenu ? 350
                      : controlCenter ? (wifiPanelOpen ? wifiPanelBoxWidth : bluetoothPanelOpen ? bluetoothPanelBoxWidth : audioOutputPanelOpen ? audioOutputPanelBoxWidth : ccBaseWidth)
                      : spotlight ? 328
                      : miniDashboard ? 420
@@ -541,8 +539,7 @@ ShellRoot {
                      : wallpaperSwitcherOpen ? 600
                      : cliphistOpen ? 440
                      : 0
-      readonly property real baseWidth: (notifTakesPill && !notifFullscreenMode) ? 370
-        : openWidth > 0 ? openWidth
+      readonly property real baseWidth: openWidth > 0 ? openWidth
         : row.implicitWidth + (12 * Config.pillScale) + (Config.pillOnHover || !hovered ? 56 : 68) * Config.pillScale
 
       // the bar stays above every panel, with workspaces and clock (see PanelHeader.qml)
@@ -550,11 +547,10 @@ ShellRoot {
       readonly property real panelGap: 8 * Config.pillScale
 
       readonly property real barHeight: (row.implicitHeight * Config.pillScale) + 10
-      // live height of the bar alone: a notification makes it taller
-      property real topHeight: baseHeight
+      // live height of the bar alone
+      property real topHeight: barHeight
       Behavior on topHeight { NumberAnimation { duration: 225; easing.type: Easing.OutExpo } }
-      readonly property real baseHeight: (notifTakesPill && !notifFullscreenMode) ? 60 : barHeight
-      readonly property real barRadius: notifTakesPill ? 99 : 20 * Config.pillScale
+      readonly property real barRadius: 20 * Config.pillScale
       // the panel alone. Live, it's whatever is left under the bar
       readonly property real dropHeight: Math.max(0, height - topHeight - panelGap)
       readonly property real openHeight: powerMenu ? 102
@@ -578,8 +574,7 @@ ShellRoot {
       onOpenWidthChanged: if (openWidth > 0) panelWidth = openWidth
       onOpenHeightChanged: if (openHeight > 0) panelHeight = openHeight
 
-      readonly property real baseRadius: notifTakesPill ? 99
-        : cliphistOpen && cliphistPreviewing ? 33
+      readonly property real baseRadius: cliphistOpen && cliphistPreviewing ? 33
         : cliphistOpen ? 28
         : wifiPanelOpen ? 25
         : bluetoothPanelOpen ? 25
@@ -595,7 +590,7 @@ ShellRoot {
         : 20 * Config.pillScale
 
       implicitWidth: baseWidth
-      implicitHeight: baseHeight + (panelOpen ? panelGap + openHeight : 0)
+      implicitHeight: barHeight + (panelOpen ? panelGap + openHeight : 0)
       radius: baseRadius
       scale: dpi
       transformOrigin: Item.Top
@@ -603,7 +598,7 @@ ShellRoot {
       transform: [
         Scale {
           id: osdDip
-          readonly property real pull: osdDrop.calendar ? 0 : osdDrop.pull
+          readonly property real pull: osdDrop.calendar ? 0 : osdDrop.pull + notifDrops.pull
           origin.x: box.width / 2
           xScale: 1 - pull * 1.5 / Math.max(1, box.width)
           yScale: 1 + pull / Math.max(1, box.height)
@@ -691,13 +686,6 @@ ShellRoot {
             return
           }
 
-          // left click on a notification showing in the pill opens it
-          if (mouse.button === Qt.LeftButton
-              && box.notifTakesPill && !notifFullscreenMode) {
-            notificationModule.activate(notificationModule.current)
-            return
-          }
-
           if (mouse.button === Qt.LeftButton) {
             console.log("Left click detected, opening control center")
             box.controlCenter = !box.controlCenter
@@ -751,18 +739,11 @@ ShellRoot {
       PillBarModules { id: row }
       TooltipPopup { id: tooltipPopup }
 
-      // notification
-      NotificationPopup {
-        active: box.notifTakesPill
-                && !notifFullscreenMode
-        notif: notificationModule.current
-      }
-
       PanelHeader {
         id: panelHeader
         anchors.fill: parent
         open: box.panelOpen
-        melt: box.notifTakesPill ? 0 : box.melt
+        melt: box.melt
         barHeight: box.barHeight
         room: box.panelWidth
         bar: row
@@ -787,7 +768,6 @@ ShellRoot {
           width: panels.width - 16
           height: panels.height - 16
           opacity: box.cliphistOpen
-                   && !notificationModule.active
                    && !box.controlCenter
                    && !box.powerMenu ? 1 : 0
           visible: opacity > 0
@@ -820,7 +800,6 @@ ShellRoot {
           width: panels.width - 28
           height: 280
           opacity: box.wallpaperSwitcherOpen
-                   && !notificationModule.active
                    && !box.controlCenter
                    && !box.miniDashboard
                    && !box.cliphistOpen
@@ -897,7 +876,6 @@ ShellRoot {
             width: panels.width - 25
             height: panels.height - 18
             opacity: box.powerMenu
-                     && !notificationModule.active
                      && !box.controlCenter
                      && !box.miniDashboard
                      && !box.cliphistOpen
@@ -946,7 +924,7 @@ ShellRoot {
         Item {
           anchors.centerIn: parent
           width: panels.width - 24
-          opacity: box.controlCenter && !notificationModule.active && !box.powerMenu && !box.wifiPanelOpen && !box.bluetoothPanelOpen && !box.audioOutputPanelOpen ? 1 : 0
+          opacity: box.controlCenter && !box.powerMenu && !box.wifiPanelOpen && !box.bluetoothPanelOpen && !box.audioOutputPanelOpen ? 1 : 0
           visible: opacity > 0
           height: panels.height - 25
 
@@ -969,8 +947,7 @@ ShellRoot {
           anchors.centerIn: parent
           width: Math.max(0, panels.width - 35)
           height: Math.max(0, panels.height - 25)
-          opacity: box.wifiPanelOpen
-                   && !notificationModule.active ? 1 : 0
+          opacity: box.wifiPanelOpen ? 1 : 0
           // not "opacity > 0": an invisible item cannot take focus, and the panel
           // needs it for the escape/arrow/enter handlers
           visible: box.wifiPanelOpen || opacity > 0
@@ -1001,8 +978,7 @@ ShellRoot {
           anchors.centerIn: parent
           width: Math.max(0, panels.width - 35)
           height: Math.max(0, panels.height - 25)
-          opacity: box.bluetoothPanelOpen
-                   && !notificationModule.active ? 1 : 0
+          opacity: box.bluetoothPanelOpen ? 1 : 0
           // not "opacity > 0": an invisible item cannot take focus, and the panel
           // needs it for the escape/arrow/enter handlers
           visible: box.bluetoothPanelOpen || opacity > 0
@@ -1033,8 +1009,7 @@ ShellRoot {
           anchors.centerIn: parent
           width: Math.max(0, panels.width - 35)
           height: Math.max(0, panels.height - 25)
-          opacity: box.audioOutputPanelOpen
-                   && !notificationModule.active ? 1 : 0
+          opacity: box.audioOutputPanelOpen ? 1 : 0
           // not "opacity > 0": an invisible item cannot take focus, and the panel
           // needs it for the escape/arrow/enter handlers
           visible: box.audioOutputPanelOpen || opacity > 0
@@ -1063,7 +1038,6 @@ ShellRoot {
           width: panels.width - 30
           height: panels.height - 30
           opacity: box.miniDashboard
-                   && !notificationModule.active
                    && !box.cliphistOpen
                    && !box.powerMenu ? 1 : 0
           visible: opacity > 0
@@ -1101,8 +1075,7 @@ ShellRoot {
           anchors.centerIn: parent
           width: panels.width - 30
           height: panels.height - 30
-          opacity: box.themePicker
-                   && !notificationModule.active ? 1 : 0
+          opacity: box.themePicker ? 1 : 0
           visible: opacity > 0
 
           Behavior on opacity {
@@ -1294,43 +1267,24 @@ ShellRoot {
       }
     }
 
-    // secondary pill below the launcher for notifications that arrive while it is
-    // open. Outside the input mask on purpose: it is display only, clicks pass through
-    Item {
-      id: spotlightNotifPill
-      readonly property bool shown: box.notifUnderSpotlight
-      // slides out from under the launcher
-      property real slide: shown ? 0 : -10 * box.dpi
-      Behavior on slide { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-      width: 328
-      height: 52
-      x: (parent.width - width) / 2
-      y: box.y + box.height * box.dpi + 8 * box.dpi + slide // stays live while the launcher resizes
-      scale: box.dpi
-      transformOrigin: Item.Top
-      opacity: shown ? 1 : 0
+    // notifications: they drip out of the pill too and pile up under it
+    NotificationDrops {
+      id: notifDrops
+      x: osdDrop.x
+      width: parent.width
+      height: parent.height
+      opacity: box.opacity
       visible: opacity > 0
-      Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-      // the layer lives on the shadow alone so the surface and text stay sharp when scaled
-      SoftShadow {
-        anchors.fill: parent
-        radius: height / 2
-        visible: Config.showShadows
-      }
-
-      Rectangle {
-        anchors.fill: parent
-        radius: height / 2
-        color: box.surface
-      }
-
-      NotificationPopup {
-        active: spotlightNotifPill.shown
-        // keeps the last notification on screen during the fade out
-        notif: fsNotif.displayNotif
-      }
+      module: notificationModule
+      unit: box.dpi
+      surface: Theme.bg
+      shadow: Config.showShadows
+      lifeTime: Config.notificationDisplayTime
+      sourceBottom: osdDrop.sourceBottom
+      sourceWidth: osdDrop.sourceWidth
+      sourceHeight: osdDrop.sourceHeight
+      sourceRadius: osdDrop.sourceRadius
+      push: osdDrop.shown ? osdDrop.restHeight + osdDrop.restGap - 2 : 0
     }
 
     // built on the first open, then freed once it has faded out
@@ -1495,16 +1449,6 @@ ShellRoot {
 
   Connections {
     target: notificationModule
-    function onActiveChanged() {
-        if (notificationModule.active) {
-            notifFullscreenMode = fullscreenActive
-            box.wifiPanelOpen = false
-            box.bluetoothPanelOpen = false
-            box.audioOutputPanelOpen = false
-        } else {
-            notifFullscreenMode = false
-        }
-    }
     function onCurrentChanged() {
       if (notificationModule.current) fsNotif.displayNotif = notificationModule.current
     }

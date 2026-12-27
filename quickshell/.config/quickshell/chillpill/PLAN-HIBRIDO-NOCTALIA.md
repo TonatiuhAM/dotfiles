@@ -211,11 +211,15 @@ tabla con el usuario antes de aplicarla**; es la propuesta por defecto.
   sin anterior/siguiente los botones mueven 10 s.
 - **Iconos y OSD de Wi-Fi, aprobados:** iconos de Tabler (`share/fonts`, `Theme.iconFontFamily`),
   barra sin fecha ni «Eth», y aviso de Wi-Fi como gota que sale del icono de red (§6.4).
+- **Notificaciones, parte 1, aprobada:** las recibe ChillPill
+  (`notificationServer: true`; Noctalia con `enable_daemon = false`). Gotas apiladas bajo la
+  barra (`NotificationDrops.qml`, `NotificationDrop.qml`), línea de tiempo que se detiene con el
+  cursor, texto completo y botones al pasar por encima. El clic avisa a la app y trae su ventana
+  al frente (`NotificationOpener.qml`: Claude Code en kitty, WhatsApp Web, webs, apps).
+  **Parte 2, pendiente:** historial que sobreviva al reinicio, agrupar por app, reglas por app
+  y no molestar visible.
 - **Por verificar con el usuario:** cambiar de un panel a otro, abrir y cerrar rápido, y
   `loginctl lock-session` con solo hyprlock.
-- **Pendiente:** el usuario dijo que hay más cosas que mejorar en los paneles: preguntarle
-  cuáles. Después, notificaciones en ChillPill (§6.1); propuesta: gota por la derecha.
-
 ---
 
 ## 5. Fase 0: armar el híbrido (pasos)
