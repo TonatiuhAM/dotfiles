@@ -22,6 +22,10 @@ RowLayout {
 
   readonly property real signal: active ? active.signalStrength * 100 : 0
 
+  // the OSD drop takes the icon away while it's out (see OsdDrop.qml); the slot stays empty
+  property bool lent: false
+  readonly property alias iconItem: iconText
+
   // drawn with Theme.iconFontFamily
   readonly property string icon: {
     if (root.usbTether) return String.fromCodePoint(0xf00c) // usb
@@ -38,6 +42,8 @@ RowLayout {
 
   // only the icon: the name and signal are in the tooltip
   Text {
+    id: iconText
+    opacity: root.lent ? 0 : 1
     text: root.icon
     color: root.tethered || root.wifiEnabled ? root.iconFg : root.disconIconFg
 

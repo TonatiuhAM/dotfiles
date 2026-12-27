@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import Quickshell.Networking
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -442,7 +443,7 @@ ShellRoot {
       property int sliderHitSlop: sliderHeight * 2
       property int mprisControlsIconSize: 20
 
-      property string activeOsd: "" // volume, brightness, battery
+      property string activeOsd: "" // volume, brightness, battery, wifi
       // keeps the drop's content while it goes back into the pill
       property string lastOsd: ""
       onActiveOsdChanged: if (activeOsd !== "") lastOsd = activeOsd
@@ -1148,14 +1149,25 @@ ShellRoot {
       surface: box.surface
       shadow: Config.showShadows
 
-      // the volume icon leaves the bar and becomes the OSD's icon. Only while the bar is
+      // the bar's icon (volume, Wi-Fi) leaves it and becomes the OSD's icon. Only while the bar is
       // what the pill shows (not the launcher, a panel...)
-      findIcon: () => (box.activeOsd || box.lastOsd) === "volume" && box.volumeModule
-        && !box.calendarShown && row.opacity > 0.9 ? box.volumeModule.iconItem : null
-      iconShown: box.lastOsd === "volume"
-      iconText: box.volumeModule ? box.volumeModule.icon : ""
-      iconColor: box.volumeModule && box.volumeModule.muted ? box.volumeModule.mutedColor : Theme.fg
-      iconOffset: volumeOsd.iconOffset
+      findIcon: () => {
+        const module = moduleOf(box.activeOsd || box.lastOsd)
+        return module && !box.calendarShown && row.opacity > 0.9 ? module.iconItem : null
+      }
+      // the bar module that lends its icon
+      function moduleOf(osd) {
+        return osd === "volume" ? box.volumeModule : osd === "wifi" ? box.networkModule : null
+      }
+      // on a cable the bar's icon isn't the Wi-Fi one: it turns into it on the way
+      homeText: wifiIcon && box.networkModule ? box.networkModule.icon : ""
+      homeColor: Theme.netFg
+      readonly property bool wifiIcon: box.lastOsd === "wifi"
+      iconShown: moduleOf(box.lastOsd) !== null
+      iconText: wifiIcon ? wifiOsd.icon : box.volumeModule ? box.volumeModule.icon : ""
+      iconColor: wifiIcon ? wifiOsd.iconColor
+        : box.volumeModule && box.volumeModule.muted ? box.volumeModule.mutedColor : Theme.fg
+      iconOffset: wifiIcon ? wifiOsd.iconOffset : volumeOsd.iconOffset
 
       // the calendar hangs from the pill too: drip from it when it's open
       readonly property Item calendar: box.calendarShown ? calendarLoader.item : null
@@ -1187,6 +1199,19 @@ ShellRoot {
           percent: brightnessModule.percent
           valueText: Math.round(brightnessModule.percent * 100) + "%"
           barWidth: 100
+      }
+
+      // Wi-Fi turned on or off
+      OsdBar {
+        id: wifiOsd
+        drawIcon: !osdDrop.iconShown // unless the drop brings it
+        active: box.lastOsd === "wifi"
+        icon: String.fromCodePoint(Networking.wifiEnabled ? 0xeb52 : 0xecfa) // wifi, wifi-off
+        iconFont: Theme.iconFontFamily
+        iconColor: Networking.wifiEnabled ? Theme.netFg : Theme.fg4
+        valueText: Networking.wifiEnabled ? "Wi-Fi activado" : "Wi-Fi desactivado"
+        barWidth: 0
+        spacing: 5
       }
 
       // battery
@@ -1247,7 +1272,26 @@ ShellRoot {
       when: box.volumeModule !== null
       target: box.volumeModule
       property: "lent"
-      value: osdDrop.carrying
+      value: osdDrop.carrying && box.lastOsd === "volume"
+    }
+
+    Binding {
+      when: box.networkModule !== null
+      target: box.networkModule
+      property: "lent"
+      value: osdDrop.carrying && box.lastOsd === "wifi"
+    }
+
+    Connections {
+      target: Networking
+      // it also changes while the shell learns the initial state
+      readonly property double since: Date.now()
+      function onWifiEnabledChanged() {
+        if (Date.now() - since < 3000 || box.controlCenter) return
+        box.activeOsd = "wifi"
+        osdHideTimer.interval = Config.osdDuration
+        osdHideTimer.restart()
+      }
     }
 
     // secondary pill below the launcher for notifications that arrive while it is

@@ -205,10 +205,12 @@ tabla con el usuario antes de aplicarla**; es la propuesta por defecto.
   no convencen las gotas separadas.
 - **Paneles como gotas separadas:** aprobado, con commit (`ef54edd`, sin push). La barra se
   queda arriba y solo cambia de ancho; el panel cae de ella y queda debajo (`panelGap`).
-- **Música (`MediaDrop.qml`), instalado, sin commit:** sustituye al popup de abajo
+- **Música (`MediaDrop.qml`), aprobado:** sustituye al popup de abajo
   (`MediaPopup.qml`, borrado). Gota fija a la derecha mientras suena algo; barra y gota quedan
   centradas juntas (`extent`); 5 s tras pausar se absorbe (`mediaPopupDuration`). En videos
   sin anterior/siguiente los botones mueven 10 s.
+- **Iconos y OSD de Wi-Fi, aprobados:** iconos de Tabler (`share/fonts`, `Theme.iconFontFamily`),
+  barra sin fecha ni «Eth», y aviso de Wi-Fi como gota que sale del icono de red (§6.4).
 - **Por verificar con el usuario:** cambiar de un panel a otro, abrir y cerrar rápido, y
   `loginctl lock-session` con solo hyprlock.
 - **Pendiente:** el usuario dijo que hay más cosas que mejorar en los paneles: preguntarle

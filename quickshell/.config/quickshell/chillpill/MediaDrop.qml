@@ -189,7 +189,7 @@ Item {
       text: control.icon
       color: Theme.fg
       opacity: control.usable ? 1 : 0.35
-      font { family: Theme.nerdFontFamily; pixelSize: 14 }
+      font { family: Theme.iconFontFamily; pixelSize: 14 }
     }
     MouseArea {
       id: area
@@ -225,9 +225,9 @@ Item {
       spacing: 2
       opacity: Math.max(0, Math.min(1, (root.spread - 0.25) / 0.6))
 
-      Control { icon: String.fromCodePoint(root.seeks ? 0xf0d2a : 0xf04ae); usable: root.canPrev || root.seeks; onClicked: root.prevRequested() }
-      Control { icon: String.fromCodePoint(root.playing ? 0xf03e4 : 0xf040a); onClicked: root.toggleRequested() }
-      Control { icon: String.fromCodePoint(root.seeks ? 0xf0d71 : 0xf04ad); usable: root.canNext || root.seeks; onClicked: root.nextRequested() }
+      Control { icon: String.fromCodePoint(root.seeks ? 0xfaba : 0xed48); usable: root.canPrev || root.seeks; onClicked: root.prevRequested() }
+      Control { icon: String.fromCodePoint(root.playing ? 0xed45 : 0xed46); onClicked: root.toggleRequested() }
+      Control { icon: String.fromCodePoint(root.seeks ? 0xfac2 : 0xed49); usable: root.canNext || root.seeks; onClicked: root.nextRequested() }
       Item { width: 3; height: 1 }
       Text {
         anchors.verticalCenter: parent.verticalCenter

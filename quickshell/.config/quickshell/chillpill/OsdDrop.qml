@@ -44,6 +44,9 @@ Item {
   property string iconText: ""
   property string iconFont: Theme.iconFontFamily
   property color iconColor: Theme.fg
+  // what the bar shows in its place, if it's another icon: one turns into the other on the way
+  property string homeText: ""
+  property color homeColor: Theme.fg
   property bool iconShown: false // whether the current OSD uses this icon
   property real iconOffset: 0    // resting place, from the center of the content
   property real iconSize: 15
@@ -207,11 +210,23 @@ Item {
     readonly property real inSlot: 1 - Math.max(0, Math.min(1, root.travel))
     visible: root.iconShown && opacity > 0
     opacity: root.carrying ? 1 : contentHolder.opacity
+    // 0 = the bar's icon, 1 = the OSD's
+    readonly property real turned: !root.carrying || root.homeText === "" || root.homeText === root.iconText
+      ? 1 : Math.max(0, Math.min(1, root.glide))
     text: root.iconText
-    color: root.iconColor
+    color: Qt.alpha(root.iconColor, root.iconColor.a * turned)
     font { family: root.iconFont; pixelSize: root.iconSize * root.unit }
     x: root.dropX + root.iconOffset * contentHolder.scale * landed - width / 2
     y: root.dropY + root.dropH / 2 + root.originY * inSlot - height / 2
     scale: root.originScale + (1 - root.originScale) * (1 - inSlot)
+
+    Text {
+      anchors.centerIn: parent
+      visible: flyingIcon.turned < 1
+      opacity: 1 - flyingIcon.turned
+      text: root.homeText
+      color: root.homeColor
+      font: flyingIcon.font
+    }
   }
 }
