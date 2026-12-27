@@ -1,7 +1,7 @@
 import QtQuick
 
-// Workspaces and clock while the pill is showing a panel (launcher, clipboard...). They
-// travel from their place in the bar to the top corners of the panel, and back: the bar
+// Workspaces and clock of the bar while a panel (launcher, clipboard...) hangs under it.
+// The bar narrows to the panel's width: these two travel to its ends, and back. The bar
 // hides its own ones meanwhile, so they are never seen appearing or disappearing.
 Item {
   id: root
@@ -10,7 +10,6 @@ Item {
   property real melt: 0           // 0 = bar, 1 = panel, see PillBody.qml
   property real barHeight: 0
   property real room: 0           // final width of the panel
-  property real centerY: 16       // where they rest
   // the ones in the bar, null when the bar doesn't have that module
   property Item bar: null
   property Item barWorkspaces: null
@@ -28,15 +27,16 @@ Item {
     if (barClock) clockFrom = barClock.mapToItem(bar, 0, 0).x - bar.width / 2
   }
 
+  readonly property real centerY: barHeight / 2
+
   function mix(from, to) { return from + (to - from) * melt }
-  readonly property real liveY: mix(barHeight / 2, centerY)
 
   Workspaces {
     id: workspaces
     compact: root.open
     // the pill narrows faster than they travel: never past its edge
     x: Math.max(12, root.mix(root.width / 2 + root.workspacesFrom, 18))
-    y: root.liveY - height / 2
+    y: root.centerY - height / 2
     opacity: root.barWorkspaces ? 1 : root.melt
   }
 
@@ -45,7 +45,7 @@ Item {
     // without the date only when many workspaces leave no room for it
     showDate: !root.open || root.room - workspaces.implicitWidth > 180 * Config.pillScale
     x: Math.min(root.width - width - 12, root.mix(root.width / 2 + root.clockFrom, root.width - width - 20))
-    y: root.liveY - height / 2
+    y: root.centerY - height / 2
     opacity: root.barClock ? 1 : root.melt
   }
 }

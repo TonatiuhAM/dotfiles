@@ -3,9 +3,9 @@ import QtQuick
 // The substance of the main pill. The pill itself (box, in shell.qml) is see-through and
 // only holds the contents; this draws its surface, edge and shadow right behind it.
 //
-// It is always one single mass. While `melt` goes from 0 (bar) to 1 (open panel), a belly
-// swells under the bar, runs down and drags the rest of the bar along until both are the
-// same shape. Backwards, the panel is sucked up into the bar. See share/shaders/mass.frag.
+// While `melt` goes from 0 (just the bar) to 1 (open panel), a drop swells under the bar,
+// falls, hangs from a neck until it breaks, and spreads into the panel. The bar stays above
+// and only changes its width. Backwards, the bar drinks the drop. See share/shaders/mass.frag.
 //
 // Every size is in screen pixels (already scaled by `unit`, which is box.dpi).
 Item {
@@ -14,10 +14,14 @@ Item {
   property real melt: 0
   property real centerX: 0
   property real y0: 0         // top edge
-  property real bodyWidth: 0  // live size of the pill
+  property real bodyWidth: 0  // live size of everything: bar, gap and panel
   property real bodyHeight: 0
-  property real bodyRadius: 0
-  property real barHeight: 35 // height of the pill when it's just the bar
+  property real barHeight: 35
+  property real barRadius: 20
+  property real panelRadius: 0
+  property real gap: 10       // between the bar and the open panel
+  property real stretch: 0    // extra height of the bar while an OSD drop hangs from it
+  property real side: 0       // extra width of the bar, to the left, for the mic drop
   property real unit: 1
   property color surface: "black"
   property color edge: "white"
@@ -28,28 +32,35 @@ Item {
     return t * t * (3 - 2 * t)
   }
 
-  // the bar thickens into the whole panel at the end, once the belly is as wide as it
-  readonly property real barH: Math.min(bodyHeight, barHeight + (bodyHeight - barHeight) * ramp(0.5, 1))
-  readonly property real bellyW: bodyWidth * (0.16 + 0.84 * ramp(0.05, 0.75))
-  readonly property real bellyTop: Math.min(barHeight, bodyHeight) * 0.5
-  readonly property real bellyH: Math.max(1, bodyHeight - bellyTop)
+  readonly property real barH: barHeight + stretch * (1 - Math.min(1, melt * 4))
+  // it falls a bit too far, stretching the neck, and comes back once it's loose
+  readonly property real dropTop: barHeight * 0.4 + (barHeight * 0.6 + gap) * ramp(0.2, 0.6)
+    + gap * 1.6 * ramp(0.3, 0.58) * (1 - ramp(0.62, 1))
+  readonly property real dropH: Math.max(barHeight * (0.6 + 0.8 * ramp(0.2, 0.5)), bodyHeight - dropTop)
+  // low panels too: a drop until it's loose, never a flat strip
+  readonly property real dropW: Math.min(bodyWidth * (0.14 + 0.86 * ramp(0.1, 0.84)), dropH * (1.8 + 18 * ramp(0.45, 1)))
 
   ShaderEffect {
     id: fx
     readonly property real pad: Math.ceil(40 * root.unit)
-    x: Math.floor(root.centerX - root.bodyWidth / 2) - pad
+    x: Math.floor(root.centerX - root.bodyWidth / 2 - root.side) - pad
     y: Math.floor(root.y0) - pad
-    width: Math.ceil(root.bodyWidth) + pad * 2 + 1
-    height: Math.ceil(root.bodyHeight) + pad * 2 + 1
+    width: Math.ceil(root.bodyWidth + root.side) + pad * 2 + 1
+    height: Math.ceil(Math.max(root.barH, root.melt > 0 ? root.dropTop + root.dropH : 0)) + pad * 2 + 1
     blending: true
 
     property vector2d size: Qt.vector2d(width, height)
-    property vector4d bar: Qt.vector4d(root.centerX - x, root.y0 - y + root.barH / 2, root.bodyWidth / 2, root.barH / 2)
-    property vector4d belly: Qt.vector4d(root.centerX - x, root.y0 - y + root.bellyTop + root.bellyH / 2, root.bellyW / 2, root.bellyH / 2)
-    property real barR: root.bodyRadius
+    property vector4d bar: Qt.vector4d(root.centerX - root.side / 2 - x, root.y0 - y + root.barH / 2, (root.bodyWidth + root.side) / 2, root.barH / 2)
+    property vector4d belly: root.melt > 0
+      ? Qt.vector4d(root.centerX - x, root.y0 - y + root.dropTop + root.dropH / 2, root.dropW / 2, root.dropH / 2)
+      : bar
+    property real barR: root.barRadius
     // round like a drop until it has to fit the panel
-    property real bellyR: root.bodyRadius + (Math.min(root.bellyW, root.bellyH) / 2) * (1 - root.ramp(0.35, 0.95))
-    property real bond: 80 * root.unit * 4 * root.melt * (1 - root.melt)
+    property real bellyR: root.melt > 0
+      ? root.panelRadius + Math.max(0, Math.min(root.dropW, root.dropH) / 2 - root.panelRadius) * (1 - root.ramp(0.52, 0.92))
+      : root.barRadius
+    // sticky while it hangs, 0 once the neck breaks
+    property real bond: 70 * root.unit * root.ramp(0, 0.25) * (1 - root.ramp(0.42, 0.68))
     property real unit: root.unit
     property real rim: root.shadow ? root.unit : 0
     property real shadow: root.shadow ? 1 : 0

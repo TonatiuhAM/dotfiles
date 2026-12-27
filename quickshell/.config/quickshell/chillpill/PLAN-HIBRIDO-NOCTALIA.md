@@ -198,24 +198,17 @@ tabla con el usuario antes de aplicarla**; es la propuesta por defecto.
   `OsdDrop.qml` y `MicDrop.qml` + `liquid.frag` (gotas). Los `.frag` se recompilan con `qsb`
   (comando en su cabecera).
 
-### Estado al cerrar el 2026-12-27
+### Estado (2026-12-27, mediodía)
 
-- Fase 0: aplicada y con commit (`9c03bd8`, `5f0406b`, `8d31ed0`), sin push.
-- **Sin commit:** gota del micrófono, cabecera, morph de paneles, ajustes de `hibrido.toml` y
-  `kitty.conf` (Shift+Insert pega el portapapeles, lo necesita Handy). Falta el visto bueno.
-- **Por verificar con el usuario:** morph en los paneles reales (launcher, portapapeles,
-  cambiar de uno a otro, abrir y cerrar rápido) y `loginctl lock-session` con solo hyprlock.
-- **PRIMERO, recordarle esta idea (pidió que se le recordara al empezar la sesión):**
-  > "Así como se ve ahorita, me gusta, pero quizás que todos se separen de la barra, que cree
-  > su propia gotita, y la barra simplemente se vaya ajustando al tamaño como hace ahorita."
-
-  Interpretación, **por confirmar con él**: cada panel (launcher, portapapeles, energía…) se
-  desprende de la barra y queda debajo como su propia gota, separada, igual que el OSD de
-  volumen. La barra no se convierte en el panel: sigue arriba con los workspaces y la hora, y
-  solo ajusta su ancho. Al cerrar, la gota vuelve y la barra la absorbe. Es una idea ("quizás"),
-  no una decisión: lo actual le gusta, así que conviene hacer commit antes de probarla.
-  Base: hoy `PillBody.qml` funde barra y panel (`bond`); faltaría romper el cuello al final y
-  dejar un hueco, y que `PanelHeader` se quede en la barra.
+- Fase 0, gota del micrófono, cabecera, primer morph (barra y panel fundidos) y ajustes de
+  `hibrido.toml` y `kitty.conf`: con commit y push. `7cb1efb` es la versión a la que volver si
+  no convencen las gotas separadas.
+- **Paneles como gotas separadas (idea del usuario), instalado, sin commit:** la barra se
+  queda arriba y solo cambia de ancho; el panel cae de ella como una gota, se rompe el cuello
+  y queda debajo (`panelGap` en `shell.qml`). Al cerrar, la barra lo absorbe. Falta su visto
+  bueno en los paneles reales.
+- **Por verificar con el usuario:** cambiar de un panel a otro, abrir y cerrar rápido, y
+  `loginctl lock-session` con solo hyprlock.
 - **Pendiente:** el usuario dijo que hay más cosas que mejorar en los paneles: preguntarle
   cuáles. Después, notificaciones en ChillPill (§6.1); propuesta: gota por la derecha.
 

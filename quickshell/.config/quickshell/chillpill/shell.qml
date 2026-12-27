@@ -226,7 +226,8 @@ ShellRoot {
       onTriggered: shellRoot.pillHoverActive = false
     }
 
-    // surface and shadow of the pill: one mass that melts from one shape into another
+    // surface and shadow of the pill: the bar, and the drop that falls from it and
+    // spreads into the open panel
     PillBody {
       anchors.fill: parent
       opacity: box.opacity
@@ -234,13 +235,16 @@ ShellRoot {
       melt: box.melt
       unit: box.dpi
       // follows the pull of the drops that hang from the pill, like the box's own transform
-      readonly property real side: micDrop.pull * box.dpi
-      centerX: box.x + box.width / 2 - side / 2
+      side: micDrop.pull * box.dpi
+      stretch: osdDip.pull * box.dpi
+      centerX: box.x + box.width / 2
       y0: box.y
-      bodyWidth: (box.width - osdDip.pull * 1.5) * box.dpi + side
+      bodyWidth: (box.width - osdDip.pull * 1.5) * box.dpi
       bodyHeight: (box.height + osdDip.pull) * box.dpi
-      bodyRadius: box.radius * box.dpi
-      barHeight: box.barHeight * box.dpi
+      barHeight: box.topHeight * box.dpi
+      barRadius: box.barRadius * box.dpi
+      panelRadius: box.radius * box.dpi
+      gap: box.panelGap * box.dpi
       surface: box.surface
       edge: Qt.alpha(Theme.fg, 0.12) // a black shadow alone barely shows on a dark wallpaper
       shadow: Config.showShadows
@@ -450,17 +454,17 @@ ShellRoot {
       }
 
       // --- morph: size, melt and contents move together, as one single mass ---
-      readonly property int meltTime: 520
-      readonly property int absorbTime: 430
+      readonly property int meltTime: 600
+      readonly property int absorbTime: 480
 
-      // 0 = bar, 1 = panel. Drives the liquid shape (PillBody), the header and the contents
+      // 0 = just the bar, 1 = panel hanging under it. Drives the liquid shape (PillBody), the
+      // header and the contents
       property real melt: 0
-      readonly property bool swollen: panelOpen || (notifTakesPill && !notifFullscreenMode)
-      onSwollenChanged: {
+      onPanelOpenChanged: {
         meltAnim.stop()
-        meltAnim.to = swollen ? 1 : 0
+        meltAnim.to = panelOpen ? 1 : 0
         // caught halfway: only the time that's left
-        meltAnim.duration = (swollen ? meltTime : absorbTime) * Math.max(0.4, Math.abs(meltAnim.to - melt))
+        meltAnim.duration = (panelOpen ? meltTime : absorbTime) * Math.max(0.4, Math.abs(meltAnim.to - melt))
         meltAnim.start()
       }
       NumberAnimation { id: meltAnim; target: box; property: "melt"; easing.type: Easing.InOutSine }
@@ -542,13 +546,18 @@ ShellRoot {
         : openWidth > 0 ? openWidth
         : row.implicitWidth + (12 * Config.pillScale) + (Config.pillOnHover || !hovered ? 56 : 68) * Config.pillScale
 
-      // workspaces and clock stay on top of every panel (see PanelHeader.qml)
+      // the bar stays above every panel, with workspaces and clock (see PanelHeader.qml)
       readonly property bool panelOpen: openWidth > 0
-      readonly property real headerHeight: 24 * Config.pillScale
+      readonly property real panelGap: 8 * Config.pillScale
 
-      // heights of the content, without the header
-      readonly property real baseHeight: (notifTakesPill && !notifFullscreenMode) ? 60 : openWidth > 0 ? openHeight : barHeight
       readonly property real barHeight: (row.implicitHeight * Config.pillScale) + 10
+      // live height of the bar alone: a notification makes it taller
+      property real topHeight: baseHeight
+      Behavior on topHeight { NumberAnimation { duration: 225; easing.type: Easing.OutExpo } }
+      readonly property real baseHeight: (notifTakesPill && !notifFullscreenMode) ? 60 : barHeight
+      readonly property real barRadius: notifTakesPill ? 99 : 20 * Config.pillScale
+      // the panel alone. Live, it's whatever is left under the bar
+      readonly property real dropHeight: Math.max(0, height - topHeight - panelGap)
       readonly property real openHeight: powerMenu ? 102
                   : wifiPanelOpen ? wifiPanelHeight
                   : bluetoothPanelOpen ? bluetoothPanelHeight
@@ -589,7 +598,7 @@ ShellRoot {
         : 20 * Config.pillScale
 
       implicitWidth: baseWidth
-      implicitHeight: baseHeight + (panelOpen ? headerHeight : 0)
+      implicitHeight: baseHeight + (panelOpen ? panelGap + openHeight : 0)
       radius: baseRadius
       scale: dpi
       transformOrigin: Item.Top
@@ -757,22 +766,21 @@ ShellRoot {
         id: panelHeader
         anchors.fill: parent
         open: box.panelOpen
-        melt: box.panelOpen || !box.swollen ? box.melt : 0
+        melt: box.notifTakesPill ? 0 : box.melt
         barHeight: box.barHeight
         room: box.panelWidth
-        centerY: 16 * Config.pillScale
         bar: row
         barWorkspaces: box.barWorkspaces
         barClock: box.barClock
       }
 
-      // every panel goes in here, below the header. It has its final size from the start
-      // and doesn't move with the pill: the mass uncovers it as it runs down
+      // every panel goes in here, in the drop below the bar. It has its final size from the start
+      // and doesn't move with the drop, which uncovers it as it spreads
       Item {
         id: panels
-        readonly property real reveal: Math.max(0, Math.min(1, (box.melt - 0.62) / 0.36))
+        readonly property real reveal: Math.max(0, Math.min(1, (box.melt - 0.8) / 0.2))
         anchors.horizontalCenter: parent.horizontalCenter
-        y: box.headerHeight - 12 * (1 - reveal)
+        y: box.barHeight + box.panelGap - 12 * (1 - reveal)
         width: box.panelWidth
         height: box.panelHeight
         opacity: reveal
@@ -953,8 +961,20 @@ ShellRoot {
             visible: opacity > 0
 
             Loader {
+                id: mediaPopupLoader
                 anchors.centerIn: parent
-                active: shellRoot.mediaPopupShown || (item && item.opacity > 0)
+                // stays until the pill has absorbed the panel, for the fade out
+                property bool kept: false
+                Component.onCompleted: kept = shellRoot.mediaPopupShown
+                Connections {
+                    target: shellRoot
+                    function onMediaPopupShownChanged() { if (shellRoot.mediaPopupShown) mediaPopupLoader.kept = true }
+                }
+                Connections {
+                    target: box
+                    function onMeltChanged() { if (box.melt === 0) mediaPopupLoader.kept = shellRoot.mediaPopupShown }
+                }
+                active: kept
                 asynchronous: true
 
                 sourceComponent: MediaPopup {
@@ -1180,7 +1200,7 @@ ShellRoot {
       readonly property Item calendar: box.calendarShown ? calendarLoader.item : null
       sidePull: calendar ? 0 : micDrop.pull
       sourceWidth: calendar ? calendar.width : box.width * box.dpi
-      sourceHeight: calendar ? calendar.height : box.height * box.dpi
+      sourceHeight: calendar ? calendar.height : (box.panelOpen ? box.dropHeight : box.height) * box.dpi
       sourceRadius: calendar ? calendar.radius : box.radius * box.dpi
       sourceBottom: calendar ? calendarLoader.y + calendar.height : box.y + box.height * box.dpi
 
@@ -1230,8 +1250,8 @@ ShellRoot {
       barHeight: box.barHeight
       sourceTop: box.y
       sourceLeft: box.x - box.width * (box.dpi - 1) / 2 + osdDip.pull * 0.75 * box.dpi
-      sourceHeight: (box.height + osdDip.pull) * box.dpi
-      sourceRadius: box.radius * box.dpi
+      sourceHeight: (box.topHeight + (box.panelOpen ? 0 : osdDip.pull)) * box.dpi
+      sourceRadius: box.barRadius * box.dpi
     }
 
     Binding {

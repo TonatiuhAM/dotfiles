@@ -61,7 +61,7 @@ RowLayout {
                                      || activePort.indexOf("headset") !== -1
   spacing: 4 * Config.paddingScale
   function checkPort() {
-    if (!ready) return
+    if (!ready || !sink) return
     portCheck.command = ["bash", "-c",
       "pactl list sinks | awk -v RS='' '/Name: " + sink.name + "/' | grep -oP 'Active Port: \\K.*'"]
     portCheck.running = true
