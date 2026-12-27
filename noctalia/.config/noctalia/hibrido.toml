@@ -38,3 +38,7 @@ session_placement = "floating"
 # Cámara y pantalla compartida siguen en Noctalia
 [shell.privacy]
 mic_filter_regex = ".*"
+
+# Las notificaciones las recibe ChillPill (NotificationModule.qml): solo puede haber uno
+[notification]
+enable_daemon = false
