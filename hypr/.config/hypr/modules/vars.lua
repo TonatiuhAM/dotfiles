@@ -11,7 +11,7 @@ M.fileManager = "luciole /home/tona/Downloads/"
 M.chillpill = "/home/tona/.config/quickshell/chillpill"
 M.chillpillRun = "QML_IMPORT_PATH=" .. M.chillpill .. "/build/qml qs -p " .. M.chillpill
 M.chillpillIpc = "qs ipc -p " .. M.chillpill .. " call"
-M.menu = "noctalia msg panel-toggle launcher"
--- M.menu = M.chillpillIpc .. " spotlight toggle" -- ChillPill
+M.menu = M.chillpillIpc .. " spotlight toggle" -- ChillPill
+-- M.menu = "noctalia msg panel-toggle launcher" -- Noctalia
 
 return M

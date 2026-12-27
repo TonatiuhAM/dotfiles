@@ -14,8 +14,9 @@ hl.on("hyprland.start", function()
 
 	-- Iniciadores de aplicaciones
 	-- hl.exec_cmd("awww-daemon") -- desactivado: Noctalia maneja el wallpaper
-	hl.exec_cmd("noctalia") -- shell: barra + launcher + notificaciones + lock
-	-- hl.exec_cmd(var.chillpillRun) -- ChillPill (desactivado mientras uso Noctalia)
+	-- Modo híbrido: ChillPill es la barra y Noctalia, sin barra, da los servicios
+	hl.exec_cmd("noctalia") -- notificaciones, control center, Wi-Fi/Bluetooth, wallpaper
+	hl.exec_cmd(var.chillpillRun) -- barra, launcher, OSD, portapapeles, menú de energía
 	hl.exec_cmd("wl-paste --type text --watch cliphist store")
 	hl.exec_cmd("wl-paste --type image --watch cliphist store")
 	hl.exec_cmd("hypridle")
