@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Widgets
 
 // One toast. Same liquid as OsdDrop.qml: a drop swells under the pill, snaps off and spreads
 // into a small pill with the notification. The line at the bottom is the time left; with the
@@ -31,6 +32,19 @@ Item {
   readonly property real progress: read("progress", -1)
   readonly property bool critical: read("critical", false)
   readonly property string icon: module.iconSource(read("image", ""), read("appIcon", ""))
+  // the shell's own news: a picture big enough to see it, or a color, and its buttons in sight
+  readonly property string preview: read("preview", "")
+  readonly property string swatch: read("swatch", "")
+  readonly property bool rich: preview !== ""
+  readonly property size pictureSize: {
+    if (!rich) return Qt.size(32, 32)
+    const s = read("previewSize", Qt.size(16, 9))
+    const k = Math.min(150 / s.width, 92 / s.height, 1)
+    return Qt.size(Math.max(44, s.width * k), Math.max(44, s.height * k))
+  }
+  function markPreview(): void {
+    module.previewRect = rich ? picture.mapToItem(null, 0, 0, picture.width, picture.height) : Qt.rect(0, 0, 0, 0)
+  }
   readonly property var buttons: {
     rev
     const n = entry ? entry.notif : null
@@ -56,6 +70,7 @@ Item {
   property real life: 1
   property bool settled: false // it has come out and isn't leaving
   readonly property bool open: settled && hover.hovered
+  readonly property bool unfolded: open && !rich // a rich one is always whole
 
   function startLife(from): void {
     lifeAnim.stop()
@@ -148,10 +163,11 @@ Item {
   // --- geometry: u* and rest* are unscaled, the others are screen pixels ---
   property real offset: 0 // place in the pile
   Behavior on offset { enabled: root.settled; NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
-  readonly property real targetWidth: Math.max(190, Math.min(370, 62 + (open ? 308 : texts.naturalWidth + 28)))
+  readonly property real targetWidth: rich ? texts.x + Math.max(120, texts.naturalWidth, buttonRow.implicitWidth) + 28
+    : Math.max(190, Math.min(370, 62 + (open ? 308 : texts.naturalWidth + 28)))
   property real restWidth: targetWidth
   Behavior on restWidth { enabled: root.settled; NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
-  readonly property real targetHeight: Math.max(60, texts.implicitHeight + (open ? 30 : 24))
+  readonly property real targetHeight: Math.max(60, rich ? pictureSize.height + 30 : 0, texts.implicitHeight + (unfolded ? 30 : 24))
   property real restHeight: targetHeight
   Behavior on restHeight { enabled: root.settled; NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
   // the final sizes: the ones below move at the same time as this one grows
@@ -225,6 +241,7 @@ Item {
       acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
       cursorShape: Qt.PointingHandCursor
       onClicked: (mouse) => {
+        root.markPreview()
         if (mouse.button === Qt.LeftButton) root.module.activate(root.eid)
         else root.module.dismiss(root.eid)
       }
@@ -233,9 +250,9 @@ Item {
     Item {
       id: picture
       x: 18
-      y: root.open ? 14 : (root.targetHeight - height) / 2
-      width: 32
-      height: 32
+      y: root.unfolded ? 14 : (root.targetHeight - height) / 2
+      width: root.pictureSize.width
+      height: root.pictureSize.height
       Behavior on y { enabled: root.settled; NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
 
       Image {
@@ -253,10 +270,32 @@ Item {
       }
       Text {
         anchors.centerIn: parent
-        visible: !pictureImage.visible
+        visible: !pictureImage.visible && !root.rich && root.swatch === ""
         text: String.fromCodePoint(0xea35) // bell
         color: root.critical ? Theme.danger : Theme.fg
         font { family: Theme.iconFontFamily; pixelSize: 21 }
+      }
+      Rectangle {
+        anchors.fill: parent
+        visible: root.swatch !== ""
+        radius: 10
+        color: root.swatch || "transparent"
+        border { width: 1; color: Qt.alpha(Theme.fg, 0.25) }
+      }
+      ClippingRectangle {
+        anchors.fill: parent
+        visible: root.rich
+        radius: 10
+        color: Theme.bg3
+        border { width: 1; color: Qt.alpha(Theme.fg, 0.18) }
+        Image {
+          anchors.fill: parent
+          source: root.preview ? "file://" + root.preview : ""
+          sourceSize.width: Math.ceil(root.pictureSize.width * root.unit * 1.5)
+          fillMode: Image.PreserveAspectFit
+          asynchronous: true
+          mipmap: true
+        }
       }
     }
 
@@ -264,14 +303,14 @@ Item {
       id: texts
       // width it would like to have in one line
       readonly property real naturalWidth: Math.max(title.implicitWidth, bodyMeasure.implicitWidth)
-      x: 62
-      y: root.open ? 13 : (root.targetHeight - height) / 2
+      x: 30 + root.pictureSize.width
+      y: root.unfolded ? 13 : (root.targetHeight - height) / 2
       width: Math.max(0, root.restWidth - x - 26)
       spacing: 3
 
       Text {
         id: title
-        width: parent.width - (root.open ? 14 : 0)
+        width: parent.width - (root.unfolded ? 14 : 0)
         text: root.summary
         textFormat: Text.PlainText
         color: Theme.fg
@@ -310,8 +349,9 @@ Item {
       }
 
       Row {
-        visible: root.open && root.buttons.length > 0
-        topPadding: 5
+        id: buttonRow
+        visible: (root.open || root.rich) && root.buttons.length > 0
+        topPadding: root.rich ? 8 : 5
         spacing: 6
         Repeater {
           model: root.buttons
@@ -337,7 +377,7 @@ Item {
               anchors.fill: parent
               hoverEnabled: true
               cursorShape: Qt.PointingHandCursor
-              onClicked: root.module.run(root.eid, parent.modelData)
+              onClicked: { root.markPreview(); root.module.run(root.eid, parent.modelData) }
             }
           }
         }

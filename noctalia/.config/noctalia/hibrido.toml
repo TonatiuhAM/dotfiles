@@ -23,10 +23,10 @@ wallpaper_placement = "floating"
 wallpaper_position = "top_center"
 session_placement = "floating"
 
-# El micrófono en uso lo avisa ChillPill (MicDrop.qml): aquí se ignoran todas las apps.
-# Cámara y pantalla compartida siguen en Noctalia
+# Micrófono, cámara y pantalla compartida los avisa ChillPill (MicDrop.qml): aquí se ignoran
 [shell.privacy]
 mic_filter_regex = ".*"
+cam_filter_regex = ".*"
 
 # Las notificaciones las recibe ChillPill (NotificationModule.qml): solo puede haber uno
 [notification]

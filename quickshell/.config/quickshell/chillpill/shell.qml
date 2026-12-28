@@ -1192,12 +1192,13 @@ ShellRoot {
       }
     }
 
-    // microphone in use: a drop on the left of the pill, see MicDrop.qml. Display only too
+    // microphone or camera in use: a drop on the left of the pill, see MicDrop.qml. Display only too
     MicDrop {
       id: micDrop
       anchors.fill: parent
       z: 1
       mic: Config.micIndicator && micUsage.active
+      camera: Config.micIndicator && cameraUsage.active
       screen: Config.micIndicator && notices.sharing
       opacity: box.opacity // hides along with the pill (fullscreen, pillOnHover)
       unit: box.dpi
@@ -1322,6 +1323,70 @@ ShellRoot {
   TimerAlarm { id: timerAlarm }
 
   MicUsage { id: micUsage }
+  CameraUsage { id: cameraUsage; enabled: Config.micIndicator }
+
+  // screenshots and picked colors: already copied when they get here, this shows them
+  Captures {
+    id: captures
+    onCaptured: (path, width, height) => announceCapture("Captura copiada", width + " × " + height, path, width, height, true)
+    onSaved: (path, source, width, height) => announceCapture("Captura guardada", path.replace(/^\/home\/[^/]+/, "~"), source, width, height, false, path)
+    onSaveFailed: { box.osdNotice = { icon: 0xeb62, text: "No se pudo guardar la captura", on: false }; box.showOsd("notice") }
+    onColorPicked: (color) => notificationModule.announce({
+      own: "color", summary: color, body: "Color copiado", swatch: color,
+      actions: [{ identifier: "again", text: "Elegir otro", invoke: () => run(["color"]) }]
+    })
+
+    function announceCapture(title, text, path, width, height, canSave, savedAs): void {
+      const actions = [{ identifier: "edit", text: "Editar", invoke: () => edit(path) }]
+      if (canSave) actions.push({ identifier: "save", text: "Guardar", invoke: () => save(path, width, height) })
+      if (savedAs) actions.push({ identifier: "folder", text: "Abrir carpeta",
+        invoke: () => Quickshell.execDetached(["xdg-open", savedAs.replace(/\/[^/]*$/, "")]) })
+      notificationModule.announce({
+        own: "capture", summary: title, body: text, preview: path, previewSize: Qt.size(width, height),
+        actions: actions, open: () => edit(path)
+      })
+    }
+  }
+
+  // the editor covers the whole screen, on top of the pill it comes from
+  LazyLoader {
+    active: captures.editing !== ""
+
+    PanelWindow {
+      id: editorWindow
+      screen: panelWindow.screen
+      WlrLayershell.layer: WlrLayer.Overlay
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+      WlrLayershell.namespace: "chillpill-editor"
+      exclusionMode: ExclusionMode.Ignore
+      anchors { top: true; bottom: true; left: true; right: true }
+      color: "transparent"
+
+      ScreenshotEditor {
+        anchors.fill: parent
+        // the pill's window starts lower, under its own margin
+        readonly property real shift: panelWindow.margins.top
+        path: captures.editing
+        blurred: captures.blurred
+        exportFile: captures.exportFile
+        unit: box.dpi
+        from: {
+          const r = notificationModule.previewRect
+          return Qt.rect(r.x, r.y + (r.width > 0 ? shift : 0), r.width, r.height)
+        }
+        home: Qt.point(box.x + box.width / 2, box.y + box.height * box.dpi + shift)
+        onExported: (file, what, width, height) => {
+          if (what === "save") captures.save(file, width, height)
+          else {
+            captures.run(["copy", file])
+            captures.announceCapture("Edición copiada", width + " × " + height, file, width, height, true)
+          }
+        }
+        onClosed: captures.endEdit()
+        onCaptureAgain: captures.run(["region"])
+      }
+    }
+  }
 
   Notices {
     id: notices

@@ -14,6 +14,8 @@ Item {
   readonly property real sideWidth: 236
 
   Process { id: brightnessSetProc; running: false }
+  // once the menu is out of the way
+  Timer { id: colorTimer; interval: 450; onTriggered: captures.run(["color"]) }
 
   Column {
     id: contents
@@ -40,6 +42,7 @@ Item {
       onBluetoothPanelRequested: box.bluetoothPanelOpen = true
       onAudioOutputPanelRequested: box.audioOutputPanelOpen = true
       onNotificationsRequested: box.notificationsOpen = true
+      onColorPickRequested: { box.controlCenter = false; colorTimer.restart() }
     }
 
     Item { id: statsSlot; width: parent.width; height: info.stats.height }

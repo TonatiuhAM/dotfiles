@@ -12,6 +12,7 @@ Column {
   signal bluetoothPanelRequested()
   signal audioOutputPanelRequested()
   signal notificationsRequested()
+  signal colorPickRequested()
 
   // icon beside the text, for what has a state to tell
   component Tile: Rectangle {
@@ -101,7 +102,7 @@ Column {
     property color tint: on ? Theme.accent : Theme.fg4
     signal clicked(var mouse)
 
-    width: (root.width - 3 * root.spacing) / 4
+    width: (root.width - 4 * root.spacing) / 5
     height: 50
     radius: 16
     color: on ? (smallHover.hovered ? Theme.chipHover(Theme.ccActiveBg) : Theme.ccActiveBg)
@@ -332,6 +333,13 @@ Column {
       label: "Luz cálida"
       on: nightLight.on
       onClicked: nightLight.on = !nightLight.on
+    }
+
+    // picks a color from the screen and copies it
+    SmallTile {
+      icon: String.fromCodePoint(0xebe6) // color-picker
+      label: "Color"
+      onClicked: root.colorPickRequested()
     }
 
     // power profile: each click goes to the next one

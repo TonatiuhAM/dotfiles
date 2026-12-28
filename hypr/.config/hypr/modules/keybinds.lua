@@ -9,7 +9,9 @@ hl.bind("SUPER + Tab", hl.dsp.window.cycle_next({}))
 hl.bind("F9", hl.dsp.exec_cmd("kill -USR2 $(pgrep handy)"))
 -- F7 manda XF86AudioPrev en este teclado; con Ctrl activa handy (sola sigue siendo "anterior")
 hl.bind("CTRL + XF86AudioPrev", hl.dsp.exec_cmd("handy --toggle-transcription"))
-hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd('grim -g "$(slurp)" - | wl-copy'))
+-- Eliges un área y queda copiada; ChillPill la muestra, con botones para editarla o guardarla
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/quickshell/chillpill/scripts/capture.sh region"))
+hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/quickshell/chillpill/scripts/capture.sh color")) -- copia un color de la pantalla
 hl.bind("SUPER + period", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/Scripts/emoji-picker.sh"))
 hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/Scripts/quick-note.sh"))
 hl.bind("SUPER + F", hl.dsp.exec_cmd("kitty --class YaziFE -o font_size=14 yazi"))

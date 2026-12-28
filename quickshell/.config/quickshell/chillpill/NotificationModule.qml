@@ -51,7 +51,7 @@ Item {
   }
 
   function trigger(entry): void {
-    if (playsOwnSound(entry)) return
+    if (entry.own || playsOwnSound(entry)) return
     notifySound.running = true // no-op while a sound is already playing
   }
 
@@ -164,6 +164,24 @@ Item {
     if (!silenced(entry)) show(entry)
   }
 
+  // The shell's own news (a screenshot, a color), as a toast like the others but without sound
+  // or history. what: { own, summary, body, preview + previewSize or swatch, actions, open }.
+  // `own` is its kind: a new one takes the place of the last
+  property rect previewRect // where the picture was when it was clicked, in its window
+  function announce(what): void {
+    for (const old of notifications.filter(e => e.own === what.own)) dismiss(old)
+    const entry = Object.assign({
+      count: 1, _id: _idCounter++, temporary: true, appName: "ChillPill", appIcon: "", desktopEntry: "",
+      image: "", origin: "", critical: false, progress: -1, baseSummary: what.summary, receivedTime: new Date()
+    }, what)
+    entry.hid = "own-" + entry._id
+    entry.notif = { actions: what.actions || [], dismiss: () => {} }
+    notifications.push(entry)
+    syncReversed()
+    notificationsChanged()
+    show(entry)
+  }
+
   function record(entry): void { if (!entry.temporary) store.record(entry) }
 
   // critical ones (battery...) go through "do not disturb", not through a muted app
@@ -237,6 +255,13 @@ Item {
     for (let i = toasts.count - 1; i >= 0; i--)
       if (toasts.get(i).eid === eid && toasts.get(i).leaving) toasts.remove(i)
     if (toasts.count === 0) current = null
+    // ours are not kept
+    const idx = findEntry(eid)
+    if (idx !== -1 && notifications[idx].own) {
+      notifications.splice(idx, 1)
+      syncReversed()
+      notificationsChanged()
+    }
   }
 
   // tells the app that we are done with it
@@ -276,7 +301,8 @@ Item {
     const idx = findEntry(target)
     if (idx === -1) return
     const entry = notifications[idx]
-    opener.open(entry)
+    if (entry.own) { if (entry.open) entry.open() }
+    else opener.open(entry)
     dismiss(entry)
   }
 
