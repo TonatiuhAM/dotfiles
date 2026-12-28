@@ -32,7 +32,7 @@ Item {
   property color surface: Theme.bg
   property bool shadow: true
 
-  property real tempo: 0.55     // multiplies every duration, see OsdDrop.qml
+  property real tempo: 0.36 / Config.animationSpeed     // multiplies every duration, see OsdDrop.qml
   property real restGap: 8
   property real maxTitle: 150
 
@@ -137,7 +137,7 @@ Item {
   readonly property real stretch: bond * settled
   readonly property real size: barHeight * unit * (0.8 + 0.2 * settled * (1 - bond))
   property real contentW: content.implicitWidth * unit
-  Behavior on contentW { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } } // another song
+  Behavior on contentW { NumberAnimation { duration: 160; easing.type: Easing.InOutCubic } } // another song
   readonly property real dropH: size * (1 - 0.1 * stretch)
   readonly property real dropW: size * (1 + 0.22 * stretch) + Math.max(0, contentW - size) * spread
   readonly property real offset: (size + restGap * unit) * travel - size // of its left edge, from the pill

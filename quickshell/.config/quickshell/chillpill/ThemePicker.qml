@@ -34,7 +34,7 @@ Item {
 
   // staged reveal: header -> list -> hint
   property real reveal: 0
-  Behavior on reveal { NumberAnimation { duration: 460; easing.type: Easing.OutCubic } }
+  Behavior on reveal { NumberAnimation { duration: 290; easing.type: Easing.OutCubic } }
   function stage(i) { return Math.max(0, Math.min(1, reveal * 1.5 - i * 0.2)) }
 
   readonly property string statusLine: count === 0 ? ""
@@ -246,7 +246,7 @@ Item {
         id: scrollAnim
         target: list
         property: "contentY"
-        duration: 220
+        duration: 140
         easing.type: Easing.OutExpo
       }
 
@@ -262,7 +262,7 @@ Item {
         opacity: list.currentItem ? 1 : 0
         Behavior on y {
           enabled: root.reveal >= 1
-          NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+          NumberAnimation { duration: 140; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
         }
       }
 
@@ -312,7 +312,7 @@ Item {
           border.width: 1
           border.color: Qt.rgba(row.pvFg.r, row.pvFg.g, row.pvFg.b, 0.18)
           scale: row.selected ? 1.05 : 1
-          Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+          Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
 
           Rectangle {   // accent pill
             id: pvBar
@@ -371,7 +371,7 @@ Item {
           elide: Text.ElideRight
           font { family: Theme.fontFamily; pixelSize: 12; weight: row.isActive ? 500 : 400 }
           Behavior on color { ColorAnimation { duration: 120 } }
-          Behavior on anchors.leftMargin { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+          Behavior on anchors.leftMargin { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
         }
 
         MouseArea {
@@ -399,7 +399,7 @@ Item {
         height: Math.max(16, list.height * list.visibleArea.heightRatio)
         color: Theme.fg4
         opacity: (list.moving || scrollAnim.running) ? 0.7 : 0
-        Behavior on opacity { NumberAnimation { duration: 250 } }
+        Behavior on opacity { NumberAnimation { duration: 160 } }
       }
     }
 

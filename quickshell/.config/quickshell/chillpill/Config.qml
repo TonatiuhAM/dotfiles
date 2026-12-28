@@ -29,6 +29,7 @@ Singleton {
       property int maxNotificationsInStack: 20
       property string screenLockAppCommand: "pidof hyprlock || hyprlock"
       property int osdDuration: 800
+      property real animationSpeed: 1 // of the drops and panels: 1.5 = faster, 0.7 = slower
       property bool micIndicator: true // drop beside the pill while an app uses the mic
       property string weatherUnits: "metric"
       property string weatherLocation: "Mexico City"
@@ -88,6 +89,7 @@ Singleton {
   readonly property alias notificationDisplayTime: adapter.notificationDisplayTime
   readonly property alias maxNotificationsInStack: adapter.maxNotificationsInStack
   readonly property alias screenLockAppCommand: adapter.screenLockAppCommand
+  readonly property real animationSpeed: Math.max(0.2, Math.min(5, adapter.animationSpeed || 1))
   readonly property alias micIndicator: adapter.micIndicator
   readonly property alias osdDuration: adapter.osdDuration
   readonly property alias weatherUnits: adapter.weatherUnits

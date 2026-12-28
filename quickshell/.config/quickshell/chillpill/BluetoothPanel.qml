@@ -28,7 +28,7 @@ Item {
 
   // staged reveal: header -> hero -> list -> hint
   property real reveal: shown ? 1 : 0
-  Behavior on reveal { NumberAnimation { duration: 460; easing.type: Easing.OutCubic } }
+  Behavior on reveal { NumberAnimation { duration: 290; easing.type: Easing.OutCubic } }
   function stage(i) { return Math.max(0, Math.min(1, reveal * 1.5 - i * 0.2)) }
 
   // footer tip: one random line per open, rotating while it stays up
@@ -281,7 +281,7 @@ Item {
       y: 4
       x: tg.checked ? tg.width - width - 4 : 4
       color: tg.checked ? Theme.bg5 : Theme.fg4
-      Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+      Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
       Behavior on width { NumberAnimation { duration: 90 } }
       Behavior on color { ColorAnimation { duration: 140 } }
     }
@@ -359,7 +359,7 @@ Item {
       text: dr.connected ? "\uf5b0" : dr.paired ? "\uf0c1" : "\uf294"
       color: dr.connected ? dr.accent : Theme.fg4
       font { family: Theme.nerdFontFamily; pixelSize: 12 }
-      Behavior on color { ColorAnimation { duration: 200 } }
+      Behavior on color { ColorAnimation { duration: 120 } }
     }
 
     Column {
@@ -385,7 +385,7 @@ Item {
         color: dr.connected ? dr.accent : Theme.fg4
         elide: Text.ElideRight
         font { family: Theme.fontFamily; pixelSize: 9 }
-        Behavior on color { ColorAnimation { duration: 200 } }
+        Behavior on color { ColorAnimation { duration: 120 } }
       }
     }
 
@@ -410,8 +410,8 @@ Item {
     opacity: btPanel.shown ? 1 : 0
     visible: opacity > 0
     y: btPanel.shown ? 0 : 14
-    Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.OutExpo } }
-    Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutExpo } }
+    Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutExpo } }
+    Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutExpo } }
 
     ColumnLayout {
       anchors.fill: parent
@@ -500,8 +500,8 @@ Item {
           anchors.verticalCenter: parent.verticalCenter
           color: Theme.fg4
           scale: btPanel.linked ? 1 : 0.94
-          Behavior on color { ColorAnimation { duration: 220 } }
-          Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+          Behavior on color { ColorAnimation { duration: 140 } }
+          Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
           Text {
             anchors.centerIn: parent
@@ -540,7 +540,7 @@ Item {
             color: (btPanel.linked && !BluetoothController.busy) ? btPanel.accent : Theme.fg4
             elide: Text.ElideRight
             font { family: Theme.fontFamily; pixelSize: 10 }
-            Behavior on color { ColorAnimation { duration: 200 } }
+            Behavior on color { ColorAnimation { duration: 120 } }
           }
         }
 
@@ -598,7 +598,7 @@ Item {
           Behavior on opacity { NumberAnimation { duration: 150 } }
 
           displaced: Transition {
-            NumberAnimation { properties: "y"; duration: 200; easing.type: Easing.OutExpo }
+            NumberAnimation { properties: "y"; duration: 120; easing.type: Easing.OutExpo }
           }
 
           onMovementStarted: scrollAnim.stop()
@@ -654,7 +654,7 @@ Item {
           id: scrollAnim
           target: list
           property: "contentY"
-          duration: 220
+          duration: 140
           easing.type: Easing.OutExpo
         }
 
@@ -668,7 +668,7 @@ Item {
           height: Math.max(16, list.height * list.visibleArea.heightRatio)
           color: Theme.fg4
           opacity: (list.moving || scrollAnim.running) ? 0.7 : 0
-          Behavior on opacity { NumberAnimation { duration: 250 } }
+          Behavior on opacity { NumberAnimation { duration: 160 } }
         }
 
         // empty state
@@ -716,8 +716,8 @@ Item {
         color: Theme.bg2
         opacity: open ? 1 : 0
 
-        Behavior on Layout.preferredHeight { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 180 } }
+        Behavior on Layout.preferredHeight { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 120 } }
 
         Text {
           id: errIcon
@@ -780,7 +780,7 @@ Item {
         SequentialAnimation {
           id: tipFade
           NumberAnimation { target: tipText; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutQuad }
-          NumberAnimation { target: tipText; property: "opacity"; to: 1; duration: 220; easing.type: Easing.OutCubic }
+          NumberAnimation { target: tipText; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
         }
 
         Connections {

@@ -25,7 +25,7 @@ Rectangle {
     border.width: 1
 
     // card slides open / closed instead of popping
-    Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutQuint } }
+    Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutQuint } }
 
     property int margin: 16
     // only poll while the surface that shows us is up (the shell sets this)
@@ -181,7 +181,7 @@ Rectangle {
         SequentialAnimation {
             id: nudgeAnim
             NumberAnimation { target: btn; property: "nudgeX"; to: btn.nudge; duration: 90; easing.type: Easing.OutQuad }
-            NumberAnimation { target: btn; property: "nudgeX"; to: 0; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.5 }
+            NumberAnimation { target: btn; property: "nudgeX"; to: 0; duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2.5 }
         }
 
         // hover / press pill
@@ -191,8 +191,8 @@ Rectangle {
             color: Theme.fgL
             opacity: btn.pressed ? 0.16 : (btn.hovered ? 0.10 : (btn.primary ? 0.05 : 0))
             scale: btn.pressed ? 0.92 : ((btn.hovered || btn.primary) ? 1.0 : 0.7)
-            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
+            Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
         }
 
         // glyph holder
@@ -219,9 +219,9 @@ Rectangle {
                 scale: btn.showAlt ? 0.4 : 1
                 rotation: btn.showAlt ? -90 : 0
                 Behavior on color { ColorAnimation { duration: 150 } }
-                Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
-                Behavior on rotation { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+                Behavior on rotation { NumberAnimation { duration: 210; easing.type: Easing.OutCubic } }
             }
 
             Text {
@@ -235,9 +235,9 @@ Rectangle {
                 scale: btn.showAlt ? 1 : 0.4
                 rotation: btn.showAlt ? 0 : 90
                 Behavior on color { ColorAnimation { duration: 160 } }
-                Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
-                Behavior on rotation { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+                Behavior on rotation { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
             }
         }
 
@@ -340,7 +340,7 @@ Rectangle {
                         font.pixelSize: 18
                         color: Theme.fg4
                         opacity: mprisModule.artUrl === "" ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                     }
                 }
 
@@ -397,8 +397,8 @@ Rectangle {
                             PropertyAction { target: titleHolder; property: "opacity"; value: 0 }
                             PropertyAction { target: titleHolder; property: "x"; value: 10 }
                             ParallelAnimation {
-                                NumberAnimation { target: titleHolder; property: "opacity"; to: 1; duration: 340; easing.type: Easing.OutCubic }
-                                NumberAnimation { target: titleHolder; property: "x"; to: 0; duration: 420; easing.type: Easing.OutQuint }
+                                NumberAnimation { target: titleHolder; property: "opacity"; to: 1; duration: 210; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: titleHolder; property: "x"; to: 0; duration: 260; easing.type: Easing.OutQuint }
                             }
                         }
                     }
@@ -446,8 +446,8 @@ Rectangle {
                             PropertyAction { target: artistHolder; property: "x"; value: 10 }
                             PauseAnimation { duration: 70 }
                             ParallelAnimation {
-                                NumberAnimation { target: artistHolder; property: "opacity"; to: 1; duration: 340; easing.type: Easing.OutCubic }
-                                NumberAnimation { target: artistHolder; property: "x"; to: 0; duration: 420; easing.type: Easing.OutQuint }
+                                NumberAnimation { target: artistHolder; property: "opacity"; to: 1; duration: 210; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: artistHolder; property: "x"; to: 0; duration: 260; easing.type: Easing.OutQuint }
                             }
                         }
                     }
@@ -514,7 +514,7 @@ Rectangle {
                         height: barSlot.active ? 6 : 3
                         radius: height / 2
                         color: Theme.bg5
-                        Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutExpo } }
+                        Behavior on height { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
 
                         // ghost preview up to the hover point
                         Rectangle {
@@ -523,7 +523,7 @@ Rectangle {
                             radius: parent.radius
                             color: Theme.fg3
                             opacity: barSlot.active ? 0.35 : 0
-                            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                         }
 
                         // real progress
@@ -533,7 +533,7 @@ Rectangle {
                             height: parent.height
                             radius: parent.radius
                             color: barSlot.active ? Theme.fg2 : Theme.fgL
-                            Behavior on color { ColorAnimation { duration: 200 } }
+                            Behavior on color { ColorAnimation { duration: 120 } }
                             Behavior on width {
                                 enabled: !mediaCard.seeking
                                 NumberAnimation { duration: 1000; easing.type: Easing.Linear }
@@ -547,7 +547,7 @@ Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             x: Math.max(0, Math.min(track.width - width, fill.width - width / 2))
                             scale: !barSlot.active ? 0 : (mediaCard.seeking ? 1.25 : 1.0)
-                            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2.0 } }
+                            Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 2.0 } }
                         }
                     }
 
@@ -594,7 +594,7 @@ Rectangle {
                         color: barSlot.active ? Theme.fgL : Theme.fg5
                         font.pixelSize: 10
                         font.family: Theme.fontFamily
-                        Behavior on color { ColorAnimation { duration: 180 } }
+                        Behavior on color { ColorAnimation { duration: 120 } }
                     }
 
                     Text {
@@ -603,7 +603,7 @@ Rectangle {
                         color: barSlot.active ? Theme.fg3 : Theme.fg5
                         font.pixelSize: 10
                         font.family: Theme.fontFamily
-                        Behavior on color { ColorAnimation { duration: 180 } }
+                        Behavior on color { ColorAnimation { duration: 120 } }
                     }
                 }
             }

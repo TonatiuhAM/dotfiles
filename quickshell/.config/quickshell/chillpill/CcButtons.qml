@@ -52,7 +52,7 @@ Column {
       radius: 15
       color: tile.on ? Theme.accent : Theme.bg5
       scale: badgeArea.pressed ? 0.88 : badgeArea.containsMouse ? 1.08 : 1
-      Behavior on color { ColorAnimation { duration: 180 } }
+      Behavior on color { ColorAnimation { duration: 120 } }
       Behavior on scale { NumberAnimation { duration: 110 } }
       Text {
         anchors.centerIn: parent

@@ -289,18 +289,18 @@ Item {
   property real spread: 0 // and 0 = a drop, 1 = the whole bar
   ParallelAnimation {
     id: enterAnim
-    NumberAnimation { target: root; property: "appear"; to: 1; duration: 340; easing.type: Easing.OutCubic }
+    NumberAnimation { target: root; property: "appear"; to: 1; duration: 210; easing.type: Easing.OutCubic }
     SequentialAnimation {
-      NumberAnimation { target: root; property: "drop"; to: 1; duration: 230; easing.type: Easing.OutBack; easing.overshoot: 1.6 }
-      NumberAnimation { target: root; property: "spread"; to: 1; duration: 300; easing.type: Easing.OutBack; easing.overshoot: 0.6 }
+      NumberAnimation { target: root; property: "drop"; to: 1; duration: 140; easing.type: Easing.OutBack; easing.overshoot: 1.6 }
+      NumberAnimation { target: root; property: "spread"; to: 1; duration: 190; easing.type: Easing.OutBack; easing.overshoot: 0.6 }
     }
   }
   SequentialAnimation {
     id: exitAnim
     ParallelAnimation {
-      NumberAnimation { target: root; property: "appear"; to: 0; duration: 300; easing.type: Easing.InOutCubic }
+      NumberAnimation { target: root; property: "appear"; to: 0; duration: 190; easing.type: Easing.InOutCubic }
       SequentialAnimation {
-        NumberAnimation { target: root; property: "spread"; to: 0; duration: 180; easing.type: Easing.InOutCubic }
+        NumberAnimation { target: root; property: "spread"; to: 0; duration: 120; easing.type: Easing.InOutCubic }
         NumberAnimation { target: root; property: "drop"; to: 0; duration: 140; easing.type: Easing.InSine }
       }
     }
@@ -340,7 +340,7 @@ Item {
   property real zoom: 1
   property point pan: Qt.point(0, 0)
   Behavior on zoom { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
-  Behavior on fit { enabled: root.appear === 1; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+  Behavior on fit { enabled: root.appear === 1; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
   function zoomAt(k, x, y): void {
     const to = Math.max(1, Math.min(8, zoom * k)), r = to / zoom
     const cx = width / 2 + pan.x, cy = middle + pan.y
@@ -793,7 +793,7 @@ Item {
     scale: root.unit
     x: root.home.x - width / 2
     y: bar.y + (root.backdropOn ? 48 : 20) * root.unit
-    Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+    Behavior on y { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
     MouseArea { anchors.fill: parent }
     Row {
       id: optionRow

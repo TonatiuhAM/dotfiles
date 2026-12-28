@@ -30,7 +30,7 @@ Item {
 
     visible: shown || opacity > 0 // stays for the fade out
     opacity: shown ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 180 } }
+    Behavior on opacity { NumberAnimation { duration: 120 } }
     scale: shown ? 1 : 0.96
     Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
     transformOrigin: Item.Center
@@ -945,8 +945,8 @@ Item {
 
                                 opacity: currentCollapsing ? 0 : (status === Image.Ready ? 1 : 0)
                                 scale: currentCollapsing ? 0.8 : 1
-                                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                                 source: currentIsImage && entry ? ("file://" + entry.imagePath) : ""
                             }
@@ -978,8 +978,8 @@ Item {
 
                                         opacity: currentCollapsing ? 0 : (textReady ? 0.8 : 0)
                                         scale: currentCollapsing ? 0.8 : 1
-                                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                        Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                                     }
 
                                     // TextEdit is used instead of Text so the preview text
@@ -1025,8 +1025,8 @@ Item {
 
                                         opacity: currentCollapsing ? 0 : (textReady ? 1 : 0)
                                         scale: currentCollapsing ? 0.8 : 1
-                                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                        Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                                     }
                                 }
                             }
@@ -1048,7 +1048,7 @@ Item {
                             target: previewContent
                             property: "slideY"
                             to: 0
-                            duration: 200
+                            duration: 120
                             easing.type: Easing.OutCubic
                         }
 
@@ -1156,8 +1156,8 @@ Item {
                 scale: root.isCollapsing(model.id) ? 0.75 : 1
 
                 Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                 // image preview
                 Image {

@@ -32,7 +32,7 @@ Item {
   readonly property var shownKeys: things
     .filter(t => t.on || (about === t.key && (!active || spread > 0.02))).map(t => t.key)
   property real extra: Math.max(0, shownKeys.length - 1) // room for the icons after the first
-  Behavior on extra { NumberAnimation { duration: 220; easing.type: Easing.InOutCubic } }
+  Behavior on extra { NumberAnimation { duration: 130; easing.type: Easing.InOutCubic } }
   property real sourceLeft: 0   // left edge of the main pill, live while it animates
   property real sourceHeight: 0
   property real sourceRadius: 0
@@ -43,7 +43,7 @@ Item {
   property bool shadow: true
 
   property int labelTime: 2000  // how long the text stays before folding
-  property real tempo: 0.55     // multiplies every duration, see OsdDrop.qml
+  property real tempo: 0.36 / Config.animationSpeed     // multiplies every duration, see OsdDrop.qml
   property real restGap: 8
 
   // animated state
@@ -137,7 +137,7 @@ Item {
   readonly property real stretch: bond * settled
   readonly property real size: barHeight * unit * (0.8 + 0.2 * settled * (1 - bond))
   property real labelW: label.implicitWidth + 14 * unit
-  Behavior on labelW { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } // the two texts differ
+  Behavior on labelW { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } } // the two texts differ
   readonly property real dropH: size * (1 - 0.1 * stretch)
   readonly property real extraW: 21 * unit * extra
   readonly property real dropW: size * (1 + 0.22 * stretch) + extraW + labelW * spread
@@ -191,7 +191,7 @@ Item {
         readonly property int place: root.shownKeys.indexOf(thing.key)
         onPlaceChanged: if (place >= 0) slot = place
         Component.onCompleted: if (place >= 0) slot = place
-        Behavior on slot { enabled: root.active; NumberAnimation { duration: 220; easing.type: Easing.InOutCubic } }
+        Behavior on slot { enabled: root.active; NumberAnimation { duration: 130; easing.type: Easing.InOutCubic } }
 
         x: parent.iconX + 21 * root.unit * slot - width / 2
         anchors.verticalCenter: parent.verticalCenter

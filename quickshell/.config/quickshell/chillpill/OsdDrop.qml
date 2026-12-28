@@ -36,7 +36,7 @@ Item {
   property real blobSize: 27 // diameter of the loose drop
 
   // multiplies every duration: lower = faster, keeps the rhythm of the motion
-  property real tempo: 0.55
+  property real tempo: 0.36 / Config.animationSpeed
 
   // icon carried by the drop. findIcon returns the bar's icon item, or null if there is
   // none in sight; it's a function because it has to be read right when the OSD starts

@@ -32,7 +32,7 @@ Item {
 
   // staged reveal: header -> hero -> list -> tether
   property real reveal: shown ? 1 : 0
-  Behavior on reveal { NumberAnimation { duration: 460; easing.type: Easing.OutCubic } }
+  Behavior on reveal { NumberAnimation { duration: 290; easing.type: Easing.OutCubic } }
   function stage(i) { return Math.max(0, Math.min(1, reveal * 1.5 - i * 0.2)) }
 
   // delegates exist only while the panel is up
@@ -209,7 +209,7 @@ Item {
       y: 4
       x: tg.checked ? tg.width - width - 4 : 4
       color: tg.checked ? Theme.bg5 : Theme.fg4
-      Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+      Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
       Behavior on width { NumberAnimation { duration: 90 } }
       Behavior on color { ColorAnimation { duration: 140 } }
     }
@@ -230,8 +230,8 @@ Item {
     opacity: wifiPanel.shown ? 1 : 0
     visible: opacity > 0
     y: wifiPanel.shown ? 0 : 14
-    Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.OutExpo } }
-    Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutExpo } }
+    Behavior on y { NumberAnimation { duration: 170; easing.type: Easing.OutExpo } }
+    Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutExpo } }
 
     ColumnLayout {
       anchors.fill: parent
@@ -318,15 +318,15 @@ Item {
           anchors.verticalCenter: parent.verticalCenter
           color: Theme.fg4
           scale: wifiPanel.linked ? 1 : 0.94
-          Behavior on color { ColorAnimation { duration: 220 } }
-          Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+          Behavior on color { ColorAnimation { duration: 140 } }
+          Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
           Text {
             anchors.centerIn: parent
             text: "\uf1eb" // nf-fa-wifi
             color: Theme.bg
             font { family: Theme.nerdFontFamily; pixelSize: 15 }
-            Behavior on color { ColorAnimation { duration: 200 } }
+            Behavior on color { ColorAnimation { duration: 120 } }
           }
         }
 
@@ -358,7 +358,7 @@ Item {
             color: (wifiPanel.linked && !WifiController.busy) ? wifiPanel.accent : Theme.fg4
             elide: Text.ElideRight
             font { family: Theme.fontFamily; pixelSize: 10 }
-            Behavior on color { ColorAnimation { duration: 200 } }
+            Behavior on color { ColorAnimation { duration: 120 } }
           }
         }
 
@@ -415,7 +415,7 @@ Item {
           Behavior on opacity { NumberAnimation { duration: 150 } }
 
           displaced: Transition {
-            NumberAnimation { properties: "y"; duration: 200; easing.type: Easing.OutExpo }
+            NumberAnimation { properties: "y"; duration: 120; easing.type: Easing.OutExpo }
           }
 
           onMovementStarted: scrollAnim.stop()
@@ -521,7 +521,7 @@ Item {
           id: scrollAnim
           target: list
           property: "contentY"
-          duration: 220
+          duration: 140
           easing.type: Easing.OutExpo
         }
 
@@ -535,7 +535,7 @@ Item {
           height: Math.max(16, list.height * list.visibleArea.heightRatio)
           color: Theme.fg4
           opacity: (list.moving || scrollAnim.running) ? 0.7 : 0
-          Behavior on opacity { NumberAnimation { duration: 250 } }
+          Behavior on opacity { NumberAnimation { duration: 160 } }
         }
 
         // empty state
@@ -583,8 +583,8 @@ Item {
         color: Theme.bg2
         opacity: open ? 1 : 0
 
-        Behavior on Layout.preferredHeight { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 180 } }
+        Behavior on Layout.preferredHeight { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 120 } }
 
         Text {
           id: errIcon
@@ -629,7 +629,7 @@ Item {
           text: String.fromCodePoint(0xf0200) // nf-md-ethernet
           font { family: Theme.nerdFontFamily; pixelSize: 14 }
           color: wifiPanel.tethered ? wifiPanel.accent : Theme.fg5
-          Behavior on color { ColorAnimation { duration: 200 } }
+          Behavior on color { ColorAnimation { duration: 120 } }
         }
 
         Text {
@@ -642,7 +642,7 @@ Item {
           color: wifiPanel.tethered ? Theme.fg : Theme.fg4
           elide: Text.ElideRight
           font { family: Theme.fontFamily; pixelSize: 10 }
-          Behavior on color { ColorAnimation { duration: 200 } }
+          Behavior on color { ColorAnimation { duration: 120 } }
         }
       }
     }

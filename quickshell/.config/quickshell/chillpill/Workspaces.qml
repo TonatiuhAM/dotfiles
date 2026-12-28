@@ -34,7 +34,7 @@ RowLayout {
 
       // square pill showing only the workspace number
       property real presence: shownIds.includes(wsId) ? 1 : 0
-      Behavior on presence { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+      Behavior on presence { NumberAnimation { duration: 160; easing.type: Easing.InOutCubic } }
       visible: presence > 0
       opacity: presence
       Layout.preferredWidth: 17.5 * Config.pillScale * presence

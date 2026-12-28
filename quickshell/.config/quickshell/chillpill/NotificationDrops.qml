@@ -18,7 +18,7 @@ Item {
   property real sourceRadius: 0
   // room for something else that hangs right under the pill (the OSD), unscaled
   property real push: 0
-  Behavior on push { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+  Behavior on push { NumberAnimation { duration: 160; easing.type: Easing.InOutCubic } }
 
   readonly property real gap: 8
   readonly property bool hovered: hoverCount > 0 // the time stops for all of them

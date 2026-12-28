@@ -73,32 +73,39 @@ Item {
   readonly property bool unfolded: open && !rich // a rich one is always whole
 
   function startLife(from): void {
-    lifeAnim.stop()
+    lifeTimer.stop()
     life = from
     if (critical || pile.hovered) return // critical ones wait for a click
-    lifeAnim.duration = pile.lifeTime * from
-    lifeAnim.start()
+    lifeTimer.since = Date.now() - pile.lifeTime * (1 - from)
+    lifeTimer.start()
   }
 
-  NumberAnimation {
-    id: lifeAnim
-    target: root
-    property: "life"
-    to: 0
-    onFinished: root.module.leave(root.eid)
+  // not an animation: that would redraw everything at the screen's full rate for seconds, only
+  // to shorten a thin line
+  Timer {
+    id: lifeTimer
+    property double since: 0
+    interval: 40
+    repeat: true
+    onTriggered: {
+      root.life = Math.max(0, 1 - (Date.now() - since) / root.pile.lifeTime)
+      if (root.life > 0) return
+      stop()
+      root.module.leave(root.eid)
+    }
   }
 
   Connections {
     target: root.pile
     function onHoveredChanged() {
       if (!root.settled) return
-      if (root.pile.hovered) lifeAnim.stop()
+      if (root.pile.hovered) lifeTimer.stop()
       else root.startLife(Math.max(root.life, 0.5)) // some more time to look away
     }
   }
 
   // --- motion, see OsdDrop.qml ---
-  readonly property real tempo: 0.6
+  readonly property real tempo: 0.37 / Config.animationSpeed
   readonly property real blobSize: 27
   property real travel: 0
   property real spread: 0
@@ -110,7 +117,7 @@ Item {
 
   onLeavingChanged: if (leaving) {
     settled = false
-    lifeAnim.stop()
+    lifeTimer.stop()
     enterAnim.stop()
     absorber = pile.above(index)
     toBar = absorber === null
@@ -162,14 +169,14 @@ Item {
 
   // --- geometry: u* and rest* are unscaled, the others are screen pixels ---
   property real offset: 0 // place in the pile
-  Behavior on offset { enabled: root.settled; NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
+  Behavior on offset { enabled: root.settled; NumberAnimation { duration: 150; easing.type: Easing.InOutCubic } }
   readonly property real targetWidth: rich ? texts.x + Math.max(120, texts.naturalWidth, buttonRow.implicitWidth) + 28
     : Math.max(190, Math.min(370, 62 + (open ? 308 : texts.naturalWidth + 28)))
   property real restWidth: targetWidth
-  Behavior on restWidth { enabled: root.settled; NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
+  Behavior on restWidth { enabled: root.settled; NumberAnimation { duration: 150; easing.type: Easing.InOutCubic } }
   readonly property real targetHeight: Math.max(60, rich ? pictureSize.height + 30 : 0, texts.implicitHeight + (unfolded ? 30 : 24))
   property real restHeight: targetHeight
-  Behavior on restHeight { enabled: root.settled; NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
+  Behavior on restHeight { enabled: root.settled; NumberAnimation { duration: 150; easing.type: Easing.InOutCubic } }
   // the final sizes: the ones below move at the same time as this one grows
   onTargetHeightChanged: pile.relayout()
   onTargetWidthChanged: pile.relayout()
@@ -253,7 +260,7 @@ Item {
       y: root.unfolded ? 14 : (root.targetHeight - height) / 2
       width: root.pictureSize.width
       height: root.pictureSize.height
-      Behavior on y { enabled: root.settled; NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
+      Behavior on y { enabled: root.settled; NumberAnimation { duration: 150; easing.type: Easing.InOutCubic } }
 
       Image {
         id: pictureImage
@@ -344,7 +351,7 @@ Item {
           height: parent.height
           radius: 2
           color: Theme.accent
-          Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+          Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
         }
       }
 

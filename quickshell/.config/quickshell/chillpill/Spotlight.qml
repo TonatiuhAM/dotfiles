@@ -171,7 +171,7 @@ Item {
     Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
     transformOrigin: Item.Top
     scale: shown ? 1 : 0.94
-    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
     // fuzzy ranks the tiers from matchApp(), best first
     property var filteredApps: {
@@ -453,7 +453,7 @@ Item {
                     radius: 2
                     color: Theme.fg4
                     opacity: parent.active ? 0.7 : 0
-                    Behavior on opacity { NumberAnimation { duration: 200 } }
+                    Behavior on opacity { NumberAnimation { duration: 120 } }
                 }
             }
 
@@ -467,7 +467,7 @@ Item {
                 color: Theme.bgD
                 // height tracks currentItem.height, already animated by the row
                 Behavior on y {
-                    NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+                    NumberAnimation { duration: 140; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
                 }
             }
 
@@ -513,7 +513,7 @@ Item {
                     PauseAnimation { duration: Math.min(index, 9) * 22 }
                     NumberAnimation {
                         target: rowDelegate; property: "reveal"
-                        from: 0; to: 1; duration: 220; easing.type: Easing.OutCubic
+                        from: 0; to: 1; duration: 140; easing.type: Easing.OutCubic
                     }
                 }
                 Component.onCompleted: revealAnim.start()
@@ -551,8 +551,8 @@ Item {
                         asynchronous: false
                         scale: rowDelegate.selected ? 1.10 : 1
                         rotation: rowDelegate.selected ? -4 : 0
-                        Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
-                        Behavior on rotation { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+                        Behavior on scale { NumberAnimation { duration: 190; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+                        Behavior on rotation { NumberAnimation { duration: 190; easing.type: Easing.OutBack } }
                     }
 
                     // fallback glyph in a soft circle when the icon is missing
@@ -586,7 +586,7 @@ Item {
                             Layout.fillWidth: true
                             // nudge selected text right a touch
                             Layout.leftMargin: rowDelegate.selected ? 2 : 0
-                            Behavior on Layout.leftMargin { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on Layout.leftMargin { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                         }
                         Text {
                             id: rowComment
@@ -600,8 +600,8 @@ Item {
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                             Layout.leftMargin: rowDelegate.selected ? 2 : 0
-                            Behavior on color { ColorAnimation { duration: 180 } }
-                            Behavior on Layout.leftMargin { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on Layout.leftMargin { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                         }
                     }
                 }
@@ -630,7 +630,7 @@ Item {
                 font { family: Theme.fontFamily; pixelSize: 10 }
                 opacity: root.results.length === 0 ? 1 : 0
                 visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: 180 } }
+                Behavior on opacity { NumberAnimation { duration: 120 } }
             }
         }
 
@@ -679,7 +679,7 @@ Item {
                             radius: 2
                             color: Theme.fg4
                             opacity: parent.active ? 0.7 : 0
-                            Behavior on opacity { NumberAnimation { duration: 200 } }
+                            Behavior on opacity { NumberAnimation { duration: 120 } }
                         }
                     }
                 }

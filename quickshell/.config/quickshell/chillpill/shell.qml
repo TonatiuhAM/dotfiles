@@ -1,4 +1,7 @@
 //@ pragma UseQApplication
+// Qt picks a single thread with NVIDIA, and that one animates at 60 frames per second on any
+// screen. This follows the screen (120 here). Only read when the shell starts
+//@ pragma Env QSG_RENDER_LOOP=threaded
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
@@ -270,7 +273,7 @@ ShellRoot {
       border.width: 0
 
       Behavior on opacity {
-        NumberAnimation { duration: 220; easing.type: Easing.OutExpo }
+        NumberAnimation { duration: 140; easing.type: Easing.OutExpo }
       }
 
       visible: opacity > 0
@@ -474,8 +477,8 @@ ShellRoot {
       }
 
       // --- morph: size, melt and contents move together, as one single mass ---
-      readonly property int meltTime: 600
-      readonly property int absorbTime: 480
+      readonly property int meltTime: 360 / Config.animationSpeed
+      readonly property int absorbTime: 270 / Config.animationSpeed
 
       // 0 = just the bar, 1 = panel hanging under it. Drives the liquid shape (PillBody), the
       // header and the contents
@@ -485,9 +488,11 @@ ShellRoot {
         meltAnim.to = panelOpen ? 1 : 0
         // caught halfway: only the time that's left
         meltAnim.duration = (panelOpen ? meltTime : absorbTime) * Math.max(0.4, Math.abs(meltAnim.to - melt))
+        // answers at once when opening; closing, it gathers itself before going up
+        meltAnim.easing.type = panelOpen ? Easing.OutSine : Easing.InOutSine
         meltAnim.start()
       }
-      NumberAnimation { id: meltAnim; target: box; property: "melt"; easing.type: Easing.InOutSine }
+      NumberAnimation { id: meltAnim; target: box; property: "melt" }
 
       NumberAnimation { id: widthAnim; target: box; property: "width"; property real since: 0 }
       NumberAnimation { id: heightAnim; target: box; property: "height"; property real since: 0 }
@@ -505,13 +510,13 @@ ShellRoot {
           anim.easing.type = Easing.OutExpo
         } else if (late) {
           // already moving (contents that load late, a change of mind): finish on time
-          anim.duration = Math.max(300, meltTime - elapsed)
+          anim.duration = Math.max(180, meltTime - elapsed)
           anim.easing.type = elapsed < meltTime * 0.4 ? Easing.InOutQuad : Easing.OutCubic
         } else {
           anim.duration = opening ? meltTime : absorbTime
           anim.easing.type = Easing.BezierSpline
           // opening goes a bit too far and settles, like something with weight
-          anim.easing.bezierCurve = opening ? [0.5, 0, 0.15, 1.06, 1, 1] : [0.5, 0, 0.2, 1, 1, 1]
+          anim.easing.bezierCurve = opening ? [0.3, 0, 0.15, 1.06, 1, 1] : [0.4, 0, 0.2, 1, 1, 1]
         }
         anim.start()
       }
@@ -558,7 +563,7 @@ ShellRoot {
       readonly property real barHeight: (row.implicitHeight * Config.pillScale) + 10
       // live height of the bar alone
       property real topHeight: barHeight
-      Behavior on topHeight { NumberAnimation { duration: 225; easing.type: Easing.OutExpo } }
+      Behavior on topHeight { NumberAnimation { duration: 140; easing.type: Easing.OutExpo } }
       readonly property real barRadius: 20 * Config.pillScale
       // the panel alone. Live, it's whatever is left under the bar
       readonly property real dropHeight: Math.max(0, height - topHeight - panelGap)
@@ -622,7 +627,7 @@ ShellRoot {
       ]
 
       Behavior on radius {
-          NumberAnimation { duration: 400; easing.type: Easing.InOutCubic }
+          NumberAnimation { duration: 250; easing.type: Easing.InOutCubic }
       }
 
       readonly property color surface: bg // the same for the bar and every panel
@@ -957,7 +962,7 @@ ShellRoot {
           visible: box.wifiPanelOpen || opacity > 0
           clip: true
 
-          Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
+          Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutExpo } }
 
           Loader {
             id: wifiPanelLoader
@@ -988,7 +993,7 @@ ShellRoot {
           visible: box.bluetoothPanelOpen || opacity > 0
           clip: true
 
-          Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
+          Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutExpo } }
 
           Loader {
             id: bluetoothPanelLoader
@@ -1019,7 +1024,7 @@ ShellRoot {
           visible: box.audioOutputPanelOpen || opacity > 0
           clip: true
 
-          Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
+          Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutExpo } }
 
           Loader {
             id: audioOutputPanelLoader
@@ -1050,7 +1055,7 @@ ShellRoot {
           Behavior on opacity {
             SequentialAnimation {
               PauseAnimation { duration: box.themePicker ? 1 : 0 }
-              NumberAnimation { duration: 300; easing.type: Easing.OutExpo }
+              NumberAnimation { duration: 190; easing.type: Easing.OutExpo }
             }
           }
 

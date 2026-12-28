@@ -184,7 +184,7 @@ Item {
     y: 92
     spacing: 8
     opacity: root.groups.length === 0 ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 200 } }
+    Behavior on opacity { NumberAnimation { duration: 120 } }
     Text {
       anchors.horizontalCenter: parent.horizontalCenter
       text: String.fromCodePoint(0xeff1) // bell-z
@@ -209,9 +209,9 @@ Item {
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     cacheBuffer: 2000
-    add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 } NumberAnimation { property: "scale"; from: 0.92; to: 1; duration: 200; easing.type: Easing.OutCubic } }
+    add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 120 } NumberAnimation { property: "scale"; from: 0.92; to: 1; duration: 120; easing.type: Easing.OutCubic } }
     remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 160 } NumberAnimation { property: "scale"; to: 0.92; duration: 160; easing.type: Easing.InCubic } }
-    displaced: Transition { NumberAnimation { property: "y"; duration: 260; easing.type: Easing.InOutCubic } NumberAnimation { properties: "opacity,scale"; to: 1; duration: 120 } }
+    displaced: Transition { NumberAnimation { property: "y"; duration: 160; easing.type: Easing.InOutCubic } NumberAnimation { properties: "opacity,scale"; to: 1; duration: 120 } }
 
     delegate: Rectangle {
       id: card
@@ -292,7 +292,7 @@ Item {
             visible: card.many
             icon: String.fromCodePoint(0xea5f) // chevron-down
             rotation: card.open ? 180 : 0
-            Behavior on rotation { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+            Behavior on rotation { NumberAnimation { duration: 160; easing.type: Easing.InOutCubic } }
             onClicked: root.expanded = card.open ? "" : card.key
           }
           // muted: it only goes to this list, without a toast or a sound
@@ -335,8 +335,8 @@ Item {
             opacity: visibleRow ? 1 : 0
             visible: height > 0
             clip: true
-            Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 200 } }
+            Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.InOutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 120 } }
 
             Rectangle {
               anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
@@ -358,7 +358,7 @@ Item {
               leaving = true
               dropTimer.start()
             }
-            Timer { id: dropTimer; interval: 270; onTriggered: root.module.forget([row.key]) }
+            Timer { id: dropTimer; interval: 170; onTriggered: root.module.forget([row.key]) }
 
             Item {
               x: 14

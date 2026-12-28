@@ -23,7 +23,7 @@ Item {
   readonly property real panelWidth: 350
   readonly property real panelHeight: loader.item ? loader.item.cardHeight : 143
   readonly property real gap: 8
-  readonly property real tempo: 0.6 // multiplies every duration
+  readonly property real tempo: 0.37 / Config.animationSpeed // multiplies every duration
 
   // area that takes clicks
   readonly property real panelLeft: dropCenter - dropW / 2

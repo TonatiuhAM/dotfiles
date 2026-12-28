@@ -57,7 +57,7 @@ Item {
     height: column.implicitHeight + 20
     radius: 16
     color: Theme.bg2
-    Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
     clip: true
     Column {
       id: column
@@ -76,7 +76,7 @@ Item {
   Item {
     anchors.fill: parent
     opacity: panel.shown ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutExpo } }
+    Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutExpo } }
 
     Rectangle {
       id: back

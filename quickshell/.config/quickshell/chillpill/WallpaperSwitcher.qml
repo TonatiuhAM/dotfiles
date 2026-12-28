@@ -32,7 +32,7 @@ Item {
   property real position: target
   readonly property int index: count > 0 ? ((target % count) + count) % count : 0
   property bool placed: false // starts at the current one, without travelling there
-  Behavior on position { enabled: root.placed; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+  Behavior on position { enabled: root.placed; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
   function step(by) { if (count > 1) target += by }
   function place() {
@@ -169,7 +169,7 @@ Item {
         SequentialAnimation {
           running: root.placed && Config.wsAnimation
           PauseAnimation { duration: 90 + Math.min(3, Math.abs(card.away)) * 60 }
-          NumberAnimation { target: card; property: "entry"; to: 1; duration: 420; easing.type: Easing.OutCubic }
+          NumberAnimation { target: card; property: "entry"; to: 1; duration: 260; easing.type: Easing.OutCubic }
         }
 
         width: root.cardWidth
@@ -194,7 +194,7 @@ Item {
             mipmap: true
             sourceSize.width: 800
             opacity: status === Image.Ready ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 200 } }
+            Behavior on opacity { NumberAnimation { duration: 120 } }
           }
         }
 
@@ -215,7 +215,7 @@ Item {
           radius: 12
           color: Theme.accent
           scale: card.inUse ? 1 : 0
-          Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+          Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
           Text {
             anchors.centerIn: parent
             text: String.fromCodePoint(0xea5e) // check

@@ -31,7 +31,7 @@ Item {
 
   Behavior on height {
     NumberAnimation {
-      duration: 200
+      duration: 120
       easing.type: Easing.OutExpo
       onRunningChanged: if (!running && prompt.shown) prompt.opened()
     }
@@ -124,7 +124,7 @@ Item {
       color: Theme.fg3
       opacity: field.text.length > 0 ? 1 : 0
       scale: joinMouse.pressed ? 0.9 : (field.text.length > 0 ? 1 : 0.6)
-      Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+      Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
       Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
       Text {

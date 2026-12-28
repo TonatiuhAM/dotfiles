@@ -15,7 +15,7 @@ Item {
 
   Process { id: brightnessSetProc; running: false }
   // once the menu is out of the way
-  Timer { id: colorTimer; interval: 450; onTriggered: captures.run(["color"]) }
+  Timer { id: colorTimer; interval: 300; onTriggered: captures.run(["color"]) }
 
   Column {
     id: contents

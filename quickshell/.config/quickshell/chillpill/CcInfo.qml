@@ -123,8 +123,8 @@ Item {
         height: parent.height
         radius: parent.radius
         color: stat.tint
-        Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: 200 } }
+        Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: 120 } }
       }
     }
     Text {

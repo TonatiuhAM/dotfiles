@@ -449,7 +449,7 @@ Item {
       reversible: true
       NumberAnimation {
         properties: "opacity,scale"
-        duration: 180
+        duration: 120
         easing.type: Easing.OutCubic
       }
     }

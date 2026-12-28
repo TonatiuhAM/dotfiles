@@ -183,7 +183,7 @@ tabla con el usuario antes de aplicarla**; es la propuesta por defecto.
   Queda pendiente del punto 4 de §6: mic, teclado, bluetooth y caffeine.
 - **Micrófono en uso → ChillPill** (hecho): gota a la izquierda de la pastilla (`MicDrop.qml` +
   `MicUsage.qml`, opción `micIndicator`). En Noctalia se ignora con
-  `shell.privacy.mic_filter_regex = ".*"`; cámara y pantalla compartida siguen allí.
+  `shell.privacy.mic_filter_regex = ".*"` (y `cam_filter_regex`).
 - **Portapapeles → ChillPill** (`cliphist`). El punto 6 de §6 ya no aplica.
 - **Claude Cockpit y Pomodoro: fuera.** Desactivados en Noctalia; no hay que portarlos
   (punto 8 de §6).
@@ -255,7 +255,22 @@ tabla con el usuario antes de aplicarla**; es la propuesta por defecto.
 - **Avisos en pantalla (punto 4 de §6), hecho:** `Notices.qml` (Bluetooth, nivel y silencio del
   micrófono, luz cálida, energía, no molestar) en la gota de `OsdDrop.qml`; pantalla compartida
   junto al micrófono en `MicDrop.qml`. En Noctalia `osd.enabled = false`. Sin aviso de Bloq Mayús
-  (keyd la reasigna, nunca se activa) ni de cámara (no hay).
+  (keyd la reasigna, nunca se activa).
+- **Cámara en uso, hecho:** misma gota, detrás del micrófono (`CameraUsage.qml`,
+  `scripts/camera-watch.sh`: vigila `/dev/video*`). Probado sin cámara real, solo simulado.
+- **Capturas, hecho:** `SUPER+SHIFT+S` elige un área y la copia, como siempre
+  (`scripts/capture.sh`, funciona aunque ChillPill no esté). ChillPill la muestra en una gota
+  con vista previa, Editar y Guardar (`Captures.qml`, `announce()` en `NotificationModule.qml`).
+  Editor (`ScreenshotEditor.qml`) con las herramientas y teclas del de Noctalia; guarda en
+  `~/Pictures/Capturas`. Solo se conservan las últimas 5 capturas, en memoria.
+- **Velocidad (2026-12-27):** gotas y paneles tardan alrededor de un 40 % menos. Control general:
+  `animationSpeed` en `config.jsonc` (1 = normal, 1.5 = más rápido). En reposo ChillPill no usa
+  CPU; la línea de tiempo de los avisos ya no obliga a redibujar sin parar (la mitad de CPU).
+  `QSG_RENDER_LOOP=threaded` en `shell.qml`: 120 cuadros por segundo en vez de 60 con NVIDIA;
+  si algún día la shell se congela al animar, es lo primero que hay que quitar.
+- **Selector de color, hecho:** `SUPER+SHIFT+C` o botón Color del menú (hyprpicker).
+- **Descartado por el usuario:** mantener pantalla encendida (quizá después), luz cálida con
+  horario, selector de ventanas, dock y widgets de escritorio.
 - **Script único (§8), hecho pero sin conectar:** `Scripts/chillpill.sh start | stop | restart |
   status | install`. Falta que el usuario decida si sustituye a `launch.sh` y al autostart.
 - **Por verificar con el usuario:** cambiar de un panel a otro, abrir y cerrar rápido, y
