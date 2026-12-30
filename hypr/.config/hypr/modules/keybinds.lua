@@ -9,37 +9,25 @@ hl.bind("SUPER + Tab", hl.dsp.window.cycle_next({}))
 hl.bind("F9", hl.dsp.exec_cmd("kill -USR2 $(pgrep handy)"))
 -- F7 manda XF86AudioPrev en este teclado; con Ctrl activa handy (sola sigue siendo "anterior")
 hl.bind("CTRL + XF86AudioPrev", hl.dsp.exec_cmd("handy --toggle-transcription"))
--- Eliges un área y queda copiada; ChillPill la muestra, con botones para editarla o guardarla
-hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/quickshell/chillpill/scripts/capture.sh region"))
-hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/quickshell/chillpill/scripts/capture.sh color")) -- copia un color de la pantalla
+-- Eliges un área y queda copiada; Azogue la muestra, con botones para editarla o guardarla
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/quickshell/azogue/scripts/capture.sh region"))
+hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/quickshell/azogue/scripts/capture.sh color")) -- copia un color de la pantalla
 hl.bind("SUPER + period", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/Scripts/emoji-picker.sh"))
 hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/Scripts/quick-note.sh"))
 hl.bind("SUPER + F", hl.dsp.exec_cmd("kitty --class YaziFE -o font_size=14 yazi"))
--- hl.bind("SUPER + comma", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/Scripts/config-picker.sh")) -- reemplazado por ajustes de Noctalia
 hl.bind("SUPER + ALT + P", hl.dsp.exec_cmd("$XDG_CONFIG_HOME/Scripts/fzf-global.sh"))
 
--- Modo híbrido: cada atajo lo atiende UNA shell. Al migrar una función de Noctalia a
--- ChillPill, comenta su línea de Noctalia y descomenta la de ChillPill.
+-- Azogue (también SUPER+SPACE, el launcher: var.menu en vars.lua)
+hl.bind("SUPER + escape", hl.dsp.exec_cmd(var.azogueIpc .. " powerMenu toggle"))
+hl.bind("SUPER + V", hl.dsp.exec_cmd(var.azogueIpc .. " cliphist toggle"))
+hl.bind("SUPER + ALT + N", hl.dsp.exec_cmd(var.azogueIpc .. " notifications toggle")) -- historial
+hl.bind("SUPER + N", hl.dsp.exec_cmd(var.azogueIpc .. " controlCenter toggle"))
+hl.bind("SUPER + W", hl.dsp.exec_cmd(var.azogueIpc .. " wallpaperSwitcher toggle"))
+hl.bind("SUPER + ALT + B", hl.dsp.exec_cmd(var.azogueIpc .. " bluetoothState toggle"))
+hl.bind("SUPER + ALT + W", hl.dsp.exec_cmd(var.azogueIpc .. " wifiState toggle"))
+hl.bind("SUPER + ALT + V", hl.dsp.exec_cmd(var.azogueIpc .. " audioOutputState toggle")) -- sonido: salida, micrófono y apps
+hl.bind("SUPER + comma", hl.dsp.exec_cmd("qs -n -p " .. var.azogue .. "/config-app")) -- ajustes
 
--- Dueño: ChillPill (también SUPER+SPACE, el launcher: var.menu en vars.lua)
-hl.bind("SUPER + escape", hl.dsp.exec_cmd(var.chillpillIpc .. " powerMenu toggle"))
-hl.bind("SUPER + V", hl.dsp.exec_cmd(var.chillpillIpc .. " cliphist toggle"))
-hl.bind("SUPER + ALT + N", hl.dsp.exec_cmd(var.chillpillIpc .. " notifications toggle")) -- historial
-hl.bind("SUPER + N", hl.dsp.exec_cmd(var.chillpillIpc .. " controlCenter toggle"))
-hl.bind("SUPER + W", hl.dsp.exec_cmd(var.chillpillIpc .. " wallpaperSwitcher toggle"))
-hl.bind("SUPER + ALT + B", hl.dsp.exec_cmd(var.chillpillIpc .. " bluetoothState toggle"))
-hl.bind("SUPER + ALT + W", hl.dsp.exec_cmd(var.chillpillIpc .. " wifiState toggle"))
-hl.bind("SUPER + ALT + V", hl.dsp.exec_cmd(var.chillpillIpc .. " audioOutputState toggle")) -- sonido: salida, micrófono y apps
-
--- Dueño: Noctalia (paneles: clipboard, control-center, launcher, session, tray-drawer, wallpaper)
-local noctalia = "noctalia msg "
--- hl.bind("SUPER + N", hl.dsp.exec_cmd(noctalia .. "panel-toggle control-center"))
-hl.bind("SUPER + comma", hl.dsp.exec_cmd(noctalia .. "settings-toggle"))
--- hl.bind("SUPER + W", hl.dsp.exec_cmd(noctalia .. "panel-toggle wallpaper"))
--- hl.bind("SUPER + ALT + B", hl.dsp.exec_cmd(noctalia .. "panel-toggle control-center bluetooth"))
--- hl.bind("SUPER + ALT + W", hl.dsp.exec_cmd(noctalia .. "panel-toggle control-center network"))
--- hl.bind("SUPER + V", hl.dsp.exec_cmd(noctalia .. "panel-toggle clipboard"))
--- hl.bind("SUPER + escape", hl.dsp.exec_cmd(noctalia .. "panel-toggle session"))
 
 -- theme picker sin atajo por ahora: qs ipc -p <repo>/qml call theme toggle
 

@@ -1,4 +1,4 @@
--- Generado por ChillPill (scripts/wallpaper.sh) con los colores del fondo de pantalla
+-- Generado por Azogue (scripts/wallpaper.sh) con los colores del fondo de pantalla
 return {
 	primary = "rgb({{colors.primary.dark.hex_stripped}})",
 	secondary = "rgb({{colors.secondary.dark.hex_stripped}})",

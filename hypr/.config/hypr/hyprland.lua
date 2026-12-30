@@ -5,12 +5,13 @@ require("modules/autostart")
 require("modules/keybinds")
 require("modules/windows")
 require("modules/animations")
+require("modules/azogue")
 require("modules/monitor")
 require("modules/gestures")
 
 local colors = require('themes.catppuccin-mocha')
 
--- Colores del fondo de pantalla: ChillPill genera ./wallpaper_colors.lua al cambiarlo
+-- Colores del fondo de pantalla: Azogue genera ./wallpaper_colors.lua al cambiarlo
 -- (scripts/wallpaper.sh). Si aún no existe, se usa el teal de Catppuccin.
 local ok_wallpaper, wallpaper = pcall(require, "wallpaper_colors")
 local active_border = (ok_wallpaper and wallpaper.primary) or colors.teal

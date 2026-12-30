@@ -100,10 +100,10 @@ EXAMPLES
               Re-enlaza "kitty" después de editar qué archivos tiene el
               paquete.
 
-       Scripts/.config/Scripts/chillpill.sh install
+       Scripts/.config/Scripts/azogue.sh install
               Deja lista la shell completa en una PC nueva: programas que
               falten (incluidos awww y matugen), enlaces y colores.
-              "chillpill.sh status" solo revisa.
+              "azogue.sh status" solo revisa.
 
        stow -D -t ~ waybar
               Quita los symlinks de "waybar" sin tocar el repo.

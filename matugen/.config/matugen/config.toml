@@ -1,14 +1,14 @@
-# Colores sacados del fondo de pantalla. ChillPill corre matugen cada vez que cambia
-# (quickshell/chillpill/scripts/wallpaper.sh, que también elige el tipo de paleta).
+# Colores sacados del fondo de pantalla. Azogue corre matugen cada vez que cambia
+# (quickshell/azogue/scripts/wallpaper.sh, que también elige el tipo de paleta).
 #
 # Para dar color a otra app: agrega su plantilla en templates/ y una sección aquí
 # (https://github.com/InioX/matugen). Lo generado no se guarda en git.
 [config]
 
-# ChillPill: su tema "wallpaper" lee este archivo (Theme.qml, WallpaperPalette.js)
-[templates.chillpill]
-input_path = "./templates/chillpill.json"
-output_path = "~/.local/state/chillpill/wallpaper-colors.json"
+# Azogue: su tema "wallpaper" lee este archivo (Theme.qml, WallpaperPalette.js)
+[templates.azogue]
+input_path = "./templates/azogue.json"
+output_path = "~/.local/state/azogue/wallpaper-colors.json"
 
 # Hyprland: borde de la ventana activa (hyprland.lua)
 [templates.hyprland]
