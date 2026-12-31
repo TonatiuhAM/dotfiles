@@ -25,4 +25,9 @@ hl.animation({ leaf = "borderangle", enabled = false, speed = 30, bezier = "line
 hl.animation({ leaf = "fade", enabled = true, speed = 4, bezier = "default" })
 hl.animation({ leaf = "fadeIn", enabled = true, speed = 4, bezier = "lateFade" })
 hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.5, bezier = "default" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "snap", style = "slidevert" })
+-- Un tramo corto y con desvanecido, al ritmo de la mancha de los números de Azogue
+-- (Workspaces.qml). Para volver a lo de antes: bezier = "snap", style = "slidevert"
+hl.curve("glide", { type = "bezier", points = { { 0.2, 0.8 }, { 0.2, 1.0 } } })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "glide", style = "slidefadevert 20%" })
+-- El especial (SUPER+M) baja desde la pastilla y vuelve a subir
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3, bezier = "glide", style = "slidefadevert -20%" })

@@ -269,9 +269,12 @@ tabla con el usuario antes de aplicarla**; es la propuesta por defecto.
   cancelar (`TimerDrop.qml`); con música, sale de la de música. Las dos se mueven con `SideDrop.qml`.
 - **El temporizador sobrevive a reinicios:** guarda la hora a la que termina en
   `~/.local/state/azogue/countdown.json` (`CountdownModule.qml`).
-- **Las ventanas nacen de la pastilla (a prueba):** Hyprland avisa de cada una
+- **Las ventanas nacen de la pastilla, hecho:** Hyprland avisa de cada una
   (`hypr/modules/azogue.lua`), Azogue suelta la gota (`WindowDrops.qml`) y la ventana aparece
   cuando llega (`hypr/modules/animations.lua`). Los tiempos de los dos van juntos.
+- **Cambio de escritorio, hecho:** la marca del número fluye de uno a otro (`Workspaces.qml`),
+  la pastilla da un tirón (`wsTug` en `shell.qml`) y el escritorio recorre un tramo corto con
+  desvanecido (`hypr/modules/animations.lua`). El especial (SUPER+M) hace lo mismo y baja de la barra.
 - **Velocidad (2026-12-27):** gotas y paneles tardan alrededor de un 40 % menos. Control general:
   `animationSpeed` en `config.jsonc` (1 = normal, 1.5 = más rápido). En reposo Azogue no usa
   CPU; la línea de tiempo de los avisos ya no obliga a redibujar sin parar (la mitad de CPU).

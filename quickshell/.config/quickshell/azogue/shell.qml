@@ -295,6 +295,29 @@ ShellRoot {
       property var clockModule: clock
       property Item barClock: null
       property Item barWorkspaces: null
+
+      // changing workspace moves the pill too, as if it pushed the desktop: it's pulled down
+      // when the new one comes from above, and squeezed up when it comes from below
+      property real wsTug: 0
+      property real wsTugTo: 0
+      property int lastWs: 0
+      readonly property int activeWs: Hyprland.focusedWorkspace?.id ?? 0
+      onActiveWsChanged: {
+        if (activeWs <= 0) return
+        if (lastWs > 0 && lastWs !== activeWs && visible) {
+          tug(activeWs > lastWs ? -3 : 4)
+        }
+        lastWs = activeWs
+      }
+      function tug(by) {
+        wsTugTo = by
+        wsTugAnim.restart()
+      }
+      SequentialAnimation {
+        id: wsTugAnim
+        NumberAnimation { target: box; property: "wsTug"; to: box.wsTugTo; duration: 80 / Config.animationSpeed; easing.type: Easing.OutQuad }
+        NumberAnimation { target: box; property: "wsTug"; to: 0; duration: 320 / Config.animationSpeed; easing.type: Easing.OutElastic; easing.amplitude: 1; easing.period: 0.5 }
+      }
       property var vpnModule: null
       property var dongleBatteryModule: null
 
@@ -619,7 +642,7 @@ ShellRoot {
       transform: [
         Scale {
           id: osdDip
-          readonly property real pull: osdDrop.pull + notifDrops.pull
+          readonly property real pull: osdDrop.pull + notifDrops.pull + box.wsTug
           origin.x: box.width / 2
           xScale: 1 - pull * 1.5 / Math.max(1, box.width)
           yScale: 1 + pull / Math.max(1, box.height)
@@ -1244,6 +1267,8 @@ ShellRoot {
     Connections {
       target: Hyprland
       function onRawEvent(event) {
+        // a special workspace falls from the pill, and goes back up to it
+        if (event.name === "activespecial") box.tug(event.data.startsWith(",") ? -3 : 4)
         if (event.name !== "custom" || !event.data.startsWith("azogue-window,")) return
         const [, what, x, y, w, h, shown, fullscreen] = event.data.split(",")
         if (shown !== "1" || fullscreen === "1") return
